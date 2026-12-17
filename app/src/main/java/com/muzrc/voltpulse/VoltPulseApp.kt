@@ -1,16 +1,22 @@
 package com.muzrc.voltpulse
 
 import android.app.Application
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.muzrc.voltpulse.core.locale.LocaleHelper
 import com.muzrc.voltpulse.service.BatteryMonitorService
 import com.muzrc.voltpulse.service.LogCleanupWorker
 import java.util.concurrent.TimeUnit
 
 class VoltPulseApp : Application() {
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(LocaleHelper.wrapContext(base))
+    }
 
     override fun onCreate() {
         super.onCreate()

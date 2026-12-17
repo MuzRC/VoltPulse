@@ -29,15 +29,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.muzrc.voltpulse.BuildConfig
+import com.muzrc.voltpulse.R
 import com.muzrc.voltpulse.VoltPulseApp
+import com.muzrc.voltpulse.core.locale.AppLanguage
+import com.muzrc.voltpulse.core.locale.LocaleHelper
 import com.muzrc.voltpulse.core.shizuku.ShizukuStatus
 import com.muzrc.voltpulse.core.updater.GitHubUpdateManager
 import com.muzrc.voltpulse.ui.components.UpdateDialog
@@ -57,6 +62,7 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val selectedLanguage by viewModel.selectedLanguage.collectAsState()
     val designCapacity by viewModel.designCapacity.collectAsState()
     val shizukuStatus by viewModel.shizukuStatus.collectAsState()
     val kernelSummary by viewModel.kernelHardwareSummary.collectAsState()
@@ -92,18 +98,94 @@ fun SettingsScreen(
     ) {
         item {
             Text(
-                text = "Tetapan & Kemas Kini",
+                text = stringResource(R.string.settings_title),
                 style = MaterialTheme.typography.headlineSmall,
                 color = TextPrimary
             )
         }
 
         item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = DarkSurface),
+                border = BorderStroke(1.dp, DarkOutline)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = stringResource(R.string.settings_language_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextPrimary
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.settings_language_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    val options = listOf(
+                        AppLanguage.SYSTEM to stringResource(R.string.settings_language_system),
+                        AppLanguage.MALAY to stringResource(R.string.settings_language_ms),
+                        AppLanguage.ENGLISH to stringResource(R.string.settings_language_en)
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        options.forEach { (option, label) ->
+                            val isSelected = selectedLanguage == option
+                            if (isSelected) {
+                                Button(
+                                    onClick = {},
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = ElectricCyan,
+                                        contentColor = AmoledBlack
+                                    )
+                                ) {
+                                    Text(
+                                        text = label,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            } else {
+                                OutlinedButton(
+                                    onClick = {
+                                        if (viewModel.updateLanguage(option)) {
+                                            (context.applicationContext as? VoltPulseApp)?.startMonitorServiceSafely()
+                                            LocaleHelper.findActivity(context)?.recreate()
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                                    border = BorderStroke(1.dp, DarkOutline)
+                                ) {
+                                    Text(
+                                        text = label,
+                                        color = TextPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
             val (badgeText, badgeColor) = when (shizukuStatus) {
-                ShizukuStatus.READY -> "AKTIF & DIBENARKAN" to ChargeGreen
-                ShizukuStatus.PERMISSION_REQUIRED -> "PERLU KEBENARAN" to DischargeAmber
-                ShizukuStatus.SERVICE_STOPPED -> "SERVIS BERHENTI" to OverheatRed
-                ShizukuStatus.NOT_INSTALLED -> "TIDAK DIPASANG" to TextSecondary
+                ShizukuStatus.READY -> stringResource(R.string.settings_shizuku_badge_ready) to ChargeGreen
+                ShizukuStatus.PERMISSION_REQUIRED -> stringResource(R.string.settings_shizuku_badge_permission) to DischargeAmber
+                ShizukuStatus.SERVICE_STOPPED -> stringResource(R.string.settings_shizuku_badge_stopped) to OverheatRed
+                ShizukuStatus.NOT_INSTALLED -> stringResource(R.string.settings_shizuku_badge_not_installed) to TextSecondary
             }
 
             Card(
@@ -122,7 +204,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Mod Hibrid Shizuku",
+                            text = stringResource(R.string.settings_shizuku_title),
                             style = MaterialTheme.typography.titleMedium,
                             color = TextPrimary
                         )
@@ -142,7 +224,7 @@ fun SettingsScreen(
 
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Membuka bacaan tepat dumpsys batterystats (CPU, Modem, GPS), nod kernel bateri, dan sekatan aplikasi satu tekan tanpa root.",
+                        text = stringResource(R.string.settings_shizuku_desc),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -165,12 +247,15 @@ fun SettingsScreen(
                                 contentColor = AmoledBlack
                             )
                         ) {
-                            Text("Benarkan Akses Shizuku")
+                            Text(stringResource(R.string.settings_shizuku_btn_grant))
                         }
                     } else {
                         Spacer(modifier = Modifier.height(10.dp))
                         OutlinedButton(onClick = { viewModel.refreshShizukuStatus() }) {
-                            Text("Semak Semula Status Shizuku", color = ElectricCyan)
+                            Text(
+                                text = stringResource(R.string.settings_shizuku_btn_recheck),
+                                color = ElectricCyan
+                            )
                         }
                     }
                 }
@@ -186,13 +271,13 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Kapasiti Asal Bateri Kilang (mAh)",
+                        text = stringResource(R.string.settings_design_cap_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Digunakan sebagai rujukan jika nod kernel tidak tersedia.",
+                        text = stringResource(R.string.settings_design_cap_desc),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -200,7 +285,7 @@ fun SettingsScreen(
                     OutlinedTextField(
                         value = designCapacity,
                         onValueChange = { viewModel.updateDesignCapacityInput(it) },
-                        label = { Text("Contoh: 5000") },
+                        label = { Text(stringResource(R.string.settings_design_cap_hint)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -213,7 +298,7 @@ fun SettingsScreen(
                             contentColor = AmoledBlack
                         )
                     ) {
-                        Text("Simpan Kapasiti")
+                        Text(stringResource(R.string.settings_design_cap_btn_save))
                     }
                 }
             }
@@ -228,13 +313,13 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Perkhidmatan Pemantauan Latar Belakang",
+                        text = stringResource(R.string.settings_monitor_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Pastikan perkhidmatan aktif untuk merekod log nyahcas dan kesihatan bateri secara berterusan.",
+                        text = stringResource(R.string.settings_monitor_desc),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -244,7 +329,10 @@ fun SettingsScreen(
                             (context.applicationContext as? VoltPulseApp)?.startMonitorServiceSafely()
                         }
                     ) {
-                        Text("Aktifkan Semula Servis Pemantauan", color = ChargeGreen)
+                        Text(
+                            text = stringResource(R.string.settings_monitor_btn_restart),
+                            color = ChargeGreen
+                        )
                     }
                 }
             }
@@ -259,13 +347,17 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Versi Aplikasi: v${BuildConfig.VERSION_NAME} (Build #${BuildConfig.VERSION_CODE})",
+                        text = stringResource(
+                            R.string.settings_app_version,
+                            BuildConfig.VERSION_NAME,
+                            BuildConfig.VERSION_CODE
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Repositori: MuzRC/VoltPulse",
+                        text = stringResource(R.string.settings_repo_label, "MuzRC/VoltPulse"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -278,7 +370,13 @@ fun SettingsScreen(
                             contentColor = AmoledBlack
                         )
                     ) {
-                        Text(if (isChecking) "Menyemak GitHub..." else "Semak Kemas Kini di GitHub")
+                        Text(
+                            text = if (isChecking) {
+                                stringResource(R.string.settings_update_checking)
+                            } else {
+                                stringResource(R.string.settings_update_btn_check)
+                            }
+                        )
                     }
 
                     statusMessage?.let { msg ->

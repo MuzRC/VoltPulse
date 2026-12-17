@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VoltPulse</string>
+    <string name="common_unknown_error">Ralat tidak diketahui</string>
+
+    <!-- Skrin Tetapan -->
+    <string name="settings_title">Tetapan &amp; Kemas Kini</string>
+
+    <string name="settings_language_title">Bahasa Aplikasi</string>
+    <string name="settings_language_desc">Pilih bahasa paparan pilihan anda. Perubahan berkuat kuasa serta-merta.</string>
+    <string name="settings_language_system">Sistem</string>
+    <string name="settings_language_ms">Melayu</string>
+    <string name="settings_language_en">English</string>
+
+    <string name="settings_shizuku_title">Mod Hibrid Shizuku</string>
+    <string name="settings_shizuku_desc">Membuka bacaan tepat dumpsys batterystats (CPU, Modem, GPS), nod kernel bateri, dan sekatan aplikasi satu tekan tanpa root.</string>
+    <string name="settings_shizuku_badge_ready">AKTIF &amp; DIBENARKAN</string>
+    <string name="settings_shizuku_badge_permission">PERLU KEBENARAN</string>
+    <string name="settings_shizuku_badge_stopped">SERVIS BERHENTI</string>
+    <string name="settings_shizuku_badge_not_installed">TIDAK DIPASANG</string>
+    <string name="settings_shizuku_btn_grant">Benarkan Akses Shizuku</string>
+    <string name="settings_shizuku_btn_recheck">Semak Semula Status Shizuku</string>
+    <string name="settings_shizuku_ready_fallback">Shizuku aktif (Enjin dumpsys batterystats sedia)</string>
+    <string name="settings_kernel_charge_full">Kapasiti Penuh CIP: %1$d mAh</string>
+    <string name="settings_kernel_design_cap">Reka Bentuk Kilang: %1$d mAh</string>
+    <string name="settings_kernel_cycle_count">Kitaran Cas: %1$d</string>
+
+    <string name="settings_design_cap_title">Kapasiti Asal Bateri Kilang (mAh)</string>
+    <string name="settings_design_cap_desc">Digunakan sebagai rujukan jika nod kernel tidak tersedia.</string>
+    <string name="settings_design_cap_hint">Contoh: 5000</string>
+    <string name="settings_design_cap_btn_save">Simpan Kapasiti</string>
+    <string name="settings_capacity_saved">Kapasiti asal bateri disimpan: %1$d mAh</string>
+    <string name="settings_capacity_invalid">Masukkan nilai kapasiti sah (500 - 20000 mAh).</string>
+
+    <string name="settings_monitor_title">Perkhidmatan Pemantauan Latar Belakang</string>
+    <string name="settings_monitor_desc">Pastikan perkhidmatan aktif untuk merekod log nyahcas dan kesihatan bateri secara berterusan.</string>
+    <string name="settings_monitor_btn_restart">Aktifkan Semula Servis Pemantauan</string>
+
+    <string name="settings_app_version">Versi Aplikasi: v%1$s (Build #%2$d)</string>
+    <string name="settings_repo_label">Repositori: %1$s</string>
+    <string name="settings_update_checking">Menyemak GitHub…</string>
+    <string name="settings_update_btn_check">Semak Kemas Kini di GitHub</string>
+    <string name="settings_update_latest">Anda sudah menggunakan versi terkini (v%1$s).</string>
+    <string name="settings_update_failed">Gagal menyemak kemas kini: %1$s</string>
+</resources>

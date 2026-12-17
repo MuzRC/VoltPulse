@@ -3,6 +3,9 @@ package com.muzrc.voltpulse.ui.screens.settings
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.muzrc.voltpulse.R
+import com.muzrc.voltpulse.core.locale.AppLanguage
+import com.muzrc.voltpulse.core.locale.LocaleHelper
 import com.muzrc.voltpulse.core.sensor.BatteryHealthCalculator
 import com.muzrc.voltpulse.core.shizuku.ShizukuBridge
 import com.muzrc.voltpulse.core.shizuku.ShizukuStatus
@@ -14,6 +17,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val _selectedLanguage = MutableStateFlow(LocaleHelper.getSavedLanguage(application))
+    val selectedLanguage: StateFlow<AppLanguage> = _selectedLanguage.asStateFlow()
 
     private val _designCapacity = MutableStateFlow(
         BatteryHealthCalculator.getDesignCapacityMah(application).toInt().toString()
@@ -39,6 +45,16 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         refreshShizukuStatus()
     }
 
+    fun updateLanguage(language: AppLanguage): Boolean {
+        if (_selectedLanguage.value == language) return false
+        val ctx = getApplication<Application>()
+        LocaleHelper.saveLanguage(ctx, language)
+        _selectedLanguage.value = language
+        _updateStatusMessage.value = null
+        refreshShizukuStatus()
+        return true
+    }
+
     fun refreshShizukuStatus() {
         val ctx = getApplication<Application>()
         val status = ShizukuBridge.getStatus(ctx)
@@ -48,13 +64,19 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             viewModelScope.launch {
                 val hw = ShizukuBridge.readKernelBatteryHardware(ctx)
                 val parts = mutableListOf<String>()
-                hw.chargeFullMah?.let { parts.add("Kapasiti Penuh CIP: ${it.toInt()} mAh") }
-                hw.chargeFullDesignMah?.let { parts.add("Reka Bentuk Kilang: ${it.toInt()} mAh") }
-                hw.cycleCount?.let { parts.add("Kitaran Cas: $it") }
+                hw.chargeFullMah?.let {
+                    parts.add(LocaleHelper.getString(ctx, R.string.settings_kernel_charge_full, it.toInt()))
+                }
+                hw.chargeFullDesignMah?.let {
+                    parts.add(LocaleHelper.getString(ctx, R.string.settings_kernel_design_cap, it.toInt()))
+                }
+                hw.cycleCount?.let {
+                    parts.add(LocaleHelper.getString(ctx, R.string.settings_kernel_cycle_count, it))
+                }
                 _kernelHardwareSummary.value = if (parts.isNotEmpty()) {
                     parts.joinToString(" • ")
                 } else {
-                    "Shizuku aktif (Enjin dumpsys batterystats sedia)"
+                    LocaleHelper.getString(ctx, R.string.settings_shizuku_ready_fallback)
                 }
             }
         } else {
@@ -71,16 +93,25 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun saveDesignCapacity() {
+        val ctx = getApplication<Application>()
         val parsed = _designCapacity.value.toFloatOrNull()
         if (parsed != null && parsed in 500f..20000f) {
-            BatteryHealthCalculator.setManualDesignCapacityMah(getApplication(), parsed)
-            _updateStatusMessage.value = "Kapasiti asal bateri disimpan: ${parsed.toInt()} mAh"
+            BatteryHealthCalculator.setManualDesignCapacityMah(ctx, parsed)
+            _updateStatusMessage.value = LocaleHelper.getString(
+                ctx,
+                R.string.settings_capacity_saved,
+                parsed.toInt()
+            )
         } else {
-            _updateStatusMessage.value = "Masukkan nilai kapasiti sah (500 - 20000 mAh)."
+            _updateStatusMessage.value = LocaleHelper.getString(
+                ctx,
+                R.string.settings_capacity_invalid
+            )
         }
     }
 
     fun checkForGitHubUpdate() {
+        val ctx = getApplication<Application>()
         viewModelScope.launch {
             _isCheckingUpdate.value = true
             _updateStatusMessage.value = null
@@ -91,10 +122,19 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 if (info.isUpdateAvailable) {
                     _availableUpdate.value = info
                 } else {
-                    _updateStatusMessage.value = "Anda sudah menggunakan versi terkini (v${info.latestVersion})."
+                    _updateStatusMessage.value = LocaleHelper.getString(
+                        ctx,
+                        R.string.settings_update_latest,
+                        info.latestVersion
+                    )
                 }
             }.onFailure { err ->
-                _updateStatusMessage.value = "Gagal menyemak kemas kini: ${err.message}"
+                val errorText = err.message ?: LocaleHelper.getString(ctx, R.string.common_unknown_error)
+                _updateStatusMessage.value = LocaleHelper.getString(
+                    ctx,
+                    R.string.settings_update_failed,
+                    errorText
+                )
             }
         }
     }

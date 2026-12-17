@@ -1,4 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">VoltPulse</string>
+    <string name="common_unknown_error">Unknown error</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings &amp; Updates</string>
+
+    <string name="settings_language_title">App Language</string>
+    <string name="settings_language_desc">Choose your preferred display language. Changes take effect immediately.</string>
+    <string name="settings_language_system">System</string>
+    <string name="settings_language_ms">Melayu</string>
+    <string name="settings_language_en">English</string>
+
+    <string name="settings_shizuku_title">Shizuku Hybrid Mode</string>
+    <string name="settings_shizuku_desc">Unlocks accurate dumpsys batterystats readings (CPU, Modem, GPS), battery kernel nodes, and one-tap app restriction without root.</string>
+    <string name="settings_shizuku_badge_ready">ACTIVE &amp; GRANTED</string>
+    <string name="settings_shizuku_badge_permission">PERMISSION NEEDED</string>
+    <string name="settings_shizuku_badge_stopped">SERVICE STOPPED</string>
+    <string name="settings_shizuku_badge_not_installed">NOT INSTALLED</string>
+    <string name="settings_shizuku_btn_grant">Grant Shizuku Access</string>
+    <string name="settings_shizuku_btn_recheck">Recheck Shizuku Status</string>
+    <string name="settings_shizuku_ready_fallback">Shizuku active (dumpsys batterystats engine ready)</string>
+    <string name="settings_kernel_charge_full">Chip Full Capacity: %1$d mAh</string>
+    <string name="settings_kernel_design_cap">Factory Design: %1$d mAh</string>
+    <string name="settings_kernel_cycle_count">Charge Cycles: %1$d</string>
+
+    <string name="settings_design_cap_title">Factory Design Capacity (mAh)</string>
+    <string name="settings_design_cap_desc">Used as a reference if kernel nodes are unavailable.</string>
+    <string name="settings_design_cap_hint">Example: 5000</string>
+    <string name="settings_design_cap_btn_save">Save Capacity</string>
+    <string name="settings_capacity_saved">Original battery capacity saved: %1$d mAh</string>
+    <string name="settings_capacity_invalid">Enter a valid capacity value (500 - 20000 mAh).</string>
+
+    <string name="settings_monitor_title">Background Monitoring Service</string>
+    <string name="settings_monitor_desc">Keep this service active to continuously record discharge logs and battery health.</string>
+    <string name="settings_monitor_btn_restart">Restart Monitoring Service</string>
+
+    <string name="settings_app_version">App Version: v%1$s (Build #%2$d)</string>
+    <string name="settings_repo_label">Repository: %1$s</string>
+    <string name="settings_update_checking">Checking GitHub…</string>
+    <string name="settings_update_btn_check">Check for Updates on GitHub</string>
+    <string name="settings_update_latest">You are already using the latest version (v%1$s).</string>
+    <string name="settings_update_failed">Failed to check for updates: %1$s</string>
 </resources>

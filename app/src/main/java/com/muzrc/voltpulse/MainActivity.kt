@@ -1,6 +1,7 @@
 package com.muzrc.voltpulse
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -10,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import com.muzrc.voltpulse.core.locale.LocaleHelper
 import com.muzrc.voltpulse.core.shizuku.ShizukuBridge
 import com.muzrc.voltpulse.ui.navigation.VoltPulseMainScaffold
 import com.muzrc.voltpulse.ui.theme.VoltPulseTheme
@@ -27,6 +29,10 @@ class MainActivity : ComponentActivity() {
         if (requestCode == ShizukuBridge.REQUEST_CODE_SHIZUKU && grantResult == PackageManager.PERMISSION_GRANTED) {
             // Kebenaran Shizuku berjaya diberikan
         }
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrapContext(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
