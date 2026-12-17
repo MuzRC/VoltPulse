@@ -1,6 +1,6 @@
 {
-  "latestVersion": "1.0.24",
-  "versionCode": 24,
-  "releaseNotes": "fix(service): baiki rujukan konteks saluran notifikasi pada BatteryMonitorService",
-  "downloadUrl": "https://github.com/MuzRC/VoltPulse/releases/download/v1.0.24/VoltPulse-v1.0.24-signed.apk"
+  "latestVersion": "1.0.26",
+  "versionCode": 26,
+  "releaseNotes": "feat(updater,settings): muat turun APK dalam app tahan skrin padam & semakan kebenaran",
+  "downloadUrl": "https://github.com/MuzRC/VoltPulse/releases/download/v1.0.26/VoltPulse-v1.0.26-signed.apk"
 }
