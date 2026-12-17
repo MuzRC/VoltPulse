@@ -268,12 +268,14 @@ class BatteryMonitorService : Service() {
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channelName = LocaleHelper.getString(this, R.string.notif_channel_name)
+            val channelDesc = LocaleHelper.getString(this, R.string.notif_channel_desc)
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                LocaleHelper.getString(this, R.string.notif_channel_name),
+                channelName,
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = LocaleHelper.getString(this, R.string.notif_channel_desc)
+                description = channelDesc
                 setShowBadge(false)
             }
             val manager = getSystemService(NotificationManager::class.java)
