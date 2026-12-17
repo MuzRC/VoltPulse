@@ -10,8 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.muzrc.voltpulse.R
 import com.muzrc.voltpulse.ui.components.HealthMetricGrid
 import com.muzrc.voltpulse.ui.components.RealtimePowerCard
 import com.muzrc.voltpulse.ui.components.TelemetryChartCanvas
@@ -32,7 +34,7 @@ fun DashboardScreen(
     ) {
         item {
             Text(
-                text = "VoltPulse",
+                text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineSmall,
                 color = TextPrimary
             )

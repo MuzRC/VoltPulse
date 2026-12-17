@@ -7,6 +7,8 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
+import com.muzrc.voltpulse.R
+import com.muzrc.voltpulse.core.locale.LocaleHelper
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -26,8 +28,8 @@ data class BatteryTelemetrySnapshot(
     val chargeCounterUah: Long = -1L,
     val cycleCount: Int = -1,
     val isCharging: Boolean = false,
-    val chargeSource: String = "Bateri",
-    val healthStatus: String = "Baik",
+    val chargeSource: String = "Battery",
+    val healthStatus: String = "Good",
     val technology: String = "Li-ion",
     val isScreenOn: Boolean = true
 )
@@ -85,24 +87,26 @@ class BatteryTelemetryManager(private val context: Context) {
                 statusInt == BatteryManager.BATTERY_STATUS_FULL
 
         val pluggedInt = intent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
-        val chargeSource = when (pluggedInt) {
-            BatteryManager.BATTERY_PLUGGED_AC -> "Pengecas AC"
-            BatteryManager.BATTERY_PLUGGED_USB -> "USB"
-            BatteryManager.BATTERY_PLUGGED_WIRELESS -> "Wayarles"
-            BatteryManager.BATTERY_PLUGGED_DOCK -> "Dok"
-            else -> "Bateri"
+        val chargeSourceRes = when (pluggedInt) {
+            BatteryManager.BATTERY_PLUGGED_AC -> R.string.charge_source_ac
+            BatteryManager.BATTERY_PLUGGED_USB -> R.string.charge_source_usb
+            BatteryManager.BATTERY_PLUGGED_WIRELESS -> R.string.charge_source_wireless
+            BatteryManager.BATTERY_PLUGGED_DOCK -> R.string.charge_source_dock
+            else -> R.string.charge_source_battery
         }
+        val chargeSource = LocaleHelper.getString(context, chargeSourceRes)
 
         val healthInt = intent?.getIntExtra(BatteryManager.EXTRA_HEALTH, BatteryManager.BATTERY_HEALTH_UNKNOWN)
             ?: BatteryManager.BATTERY_HEALTH_UNKNOWN
-        val healthStatus = when (healthInt) {
-            BatteryManager.BATTERY_HEALTH_GOOD -> "Baik"
-            BatteryManager.BATTERY_HEALTH_OVERHEAT -> "Terlalu Panas"
-            BatteryManager.BATTERY_HEALTH_DEAD -> "Rosak"
-            BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE -> "Voltan Berlebihan"
-            BatteryManager.BATTERY_HEALTH_COLD -> "Terlalu Sejuk"
-            else -> "Normal"
+        val healthStatusRes = when (healthInt) {
+            BatteryManager.BATTERY_HEALTH_GOOD -> R.string.battery_health_good
+            BatteryManager.BATTERY_HEALTH_OVERHEAT -> R.string.battery_health_overheat
+            BatteryManager.BATTERY_HEALTH_DEAD -> R.string.battery_health_dead
+            BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE -> R.string.battery_health_over_voltage
+            BatteryManager.BATTERY_HEALTH_COLD -> R.string.battery_health_cold
+            else -> R.string.battery_health_normal
         }
+        val healthStatus = LocaleHelper.getString(context, healthStatusRes)
 
         val technology = intent?.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY)?.ifBlank { "Li-ion" } ?: "Li-ion"
 

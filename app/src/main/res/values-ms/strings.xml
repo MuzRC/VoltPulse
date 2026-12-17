@@ -10,6 +10,19 @@
     <string name="nav_apps">Aplikasi</string>
     <string name="nav_settings">Tetapan</string>
 
+    <!-- Status Bateri & Sumber Cas -->
+    <string name="charge_source_ac">Pengecas AC</string>
+    <string name="charge_source_usb">USB</string>
+    <string name="charge_source_wireless">Wayarles</string>
+    <string name="charge_source_dock">Dok</string>
+    <string name="charge_source_battery">Bateri</string>
+    <string name="battery_health_good">Baik</string>
+    <string name="battery_health_overheat">Terlalu Panas</string>
+    <string name="battery_health_dead">Rosak</string>
+    <string name="battery_health_over_voltage">Voltan Berlebihan</string>
+    <string name="battery_health_cold">Terlalu Sejuk</string>
+    <string name="battery_health_normal">Normal</string>
+
     <!-- Notifikasi Latar Belakang -->
     <string name="notif_channel_name">Pemantauan Bateri Masa Nyata</string>
     <string name="notif_channel_desc">Memaparkan arus elektrik, voltan, dan suhu bateri secara langsung.</string>
@@ -21,10 +34,7 @@
     <string name="updater_download_title">Memuat turun VoltPulse v%1$s</string>
     <string name="updater_download_desc">Mengemas kini aplikasi pemantau bateri…</string>
     <string name="update_dialog_title">Kemas Kini VoltPulse v%1$s</string>
-    <string name="update_dialog_body">Versi baharu (Build #%1$d) tersedia di GitHub.
-
-Nota Keluaran:
-%2$s</string>
+    <string name="update_dialog_body">Versi baharu (Build #%1$d) tersedia di GitHub.\n\nNota Keluaran:\n%2$s</string>
     <string name="update_dialog_btn_download">Muat Turun &amp; Pasang</string>
     <string name="update_dialog_btn_later">Nanti</string>
 
@@ -55,6 +65,71 @@ Nota Keluaran:
     <string name="chart_collecting_data">Mengumpul titik data sejarah. Graf akan terlukis secara automatik apabila log mencukupi.</string>
     <string name="chart_legend_battery" formatted="false">● Peratus Bateri (%)</string>
     <string name="chart_legend_temp">● Suhu (%1$s°C – %2$s°C)</string>
+
+    <!-- Skrin Sejarah -->
+    <string name="history_title">Sejarah Kitaran Cas &amp; Nyahcas</string>
+    <string name="history_empty">Belum ada rekod sesi lengkap. Biarkan VoltPulse memantau kitaran cas dan nyahcas peranti anda.</string>
+    <string name="history_session_charge">SESI PENGECASAN</string>
+    <string name="history_session_discharge">SESI NYAHCAS</string>
+    <string name="history_duration">Tempoh: %1$s</string>
+    <string name="history_duration_with_sot">Tempoh: %1$s • SOT: %2$s</string>
+    <string name="history_peak_temp">Suhu Puncak: %1$s°C</string>
+
+    <!-- Skrin Penggunaan Aplikasi -->
+    <string name="apps_title">Penggunaan Tenaga Aplikasi (24 Jam)</string>
+    <string name="apps_refresh_cd">Segar Semula</string>
+    <string name="apps_perm_title">Kebenaran Akses Penggunaan Diperlukan</string>
+    <string name="apps_perm_desc">Untuk mengesan aplikasi mana yang menggunakan tenaga di skrin dan latar belakang, sila benarkan akses Usage Stats untuk VoltPulse.</string>
+    <string name="apps_perm_btn">Buka Tetapan Akses Penggunaan</string>
+    <string name="apps_empty">Tiada data penggunaan aplikasi direkodkan dalam 24 jam terakhir.</string>
+    <string name="apps_tap_hint">Tekan mana-mana aplikasi untuk graf mengikut jam &amp; cadangan penjimatan:</string>
+    <string name="apps_summary_title">JUMLAH PENGGUNAAN BATERI (24 JAM)</string>
+    <string name="apps_mode_shizuku">MOD SHIZUKU</string>
+    <string name="apps_mode_standard">MOD STANDARD</string>
+    <string name="apps_capacity_pct">(%1$s%% kapasiti)</string>
+    <string name="apps_screen_active">SKRIN AKTIF</string>
+    <string name="apps_background">LATAR BELAKANG</string>
+    <string name="apps_auto_update">AUTO-KEMASKINI</string>
+    <string name="apps_row_screen_bg">Skrin: %1$s • Latar Belakang: %2$s</string>
+    <string name="apps_row_peak_diag">Puncak: %1$s • %2$s</string>
+    <string name="apps_system_measured">Sistem</string>
+    <string name="apps_pct_of_total">%1$s%% daripada jumlah</string>
+    <string name="apps_detail_screen">Skrin Aktif: %1$s</string>
+    <string name="apps_detail_bg">Latar Belakang: %1$s</string>
+    <string name="apps_detail_peak_hour">Jam Paling Banyak Guna Kuasa: %1$s (~%2$s mAh)</string>
+    <string name="apps_detail_hourly_title">PECAHAN PENGGUNAAN MENGIKUT JAM (24 JAM)</string>
+    <string name="apps_legend_peak">Jam Puncak</string>
+    <string name="apps_legend_screen">Dominan Skrin</string>
+    <string name="apps_legend_bg">Latar Belakang</string>
+    <string name="apps_detail_recommendations">Cadangan Penjimatan: %1$s</string>
+    <string name="apps_btn_restrict_shizuku">Sekat Latar Belakang Terus (Shizuku)</string>
+    <string name="apps_btn_force_stop">Henti Paksa Aplikasi (Force Stop)</string>
+    <string name="apps_btn_open_settings">Buka Tetapan Aplikasi Sistem</string>
+    <string name="apps_shizuku_restrict_success">Berjaya menyekat proses latar belakang untuk %1$s.</string>
+    <string name="apps_shizuku_restrict_fail">Gagal melaksanakan arahan Shizuku. Pastikan servis Shizuku aktif.</string>
+    <string name="apps_shizuku_forcestop_success">%1$s telah dihentikan paksa (Force Stopped).</string>
+    <string name="apps_shizuku_forcestop_fail">Gagal menghentikan %1$s melalui Shizuku.</string>
+
+    <!-- Diagnostik Aplikasi -->
+    <string name="app_diag_shizuku_verified">Bacaan mAh ini disahkan terus daripada enjin sistem Android (dumpsys batterystats: CPU, Modem &amp; Wakelock).</string>
+    <string name="app_diag_title_network_system">Utiliti Sistem / Rangkaian Aktif</string>
+    <string name="app_diag_tip_network_bg_1">Aplikasi ini menjalankan perkhidmatan rangkaian atau sistem secara berterusan di latar belakang.</string>
+    <string name="app_diag_tip_network_bg_2">Jika ia adalah aplikasi VPN/DNS atau pemantau rangkaian, matikan servis apabila tidak diperlukan untuk menjimatkan tenaga modem &amp; CPU.</string>
+    <string name="app_diag_tip_network_normal">Penggunaan tenaga berada dalam julat normal bagi komponen sistem atau utiliti rangkaian.</string>
+    <string name="app_diag_title_high_bg">Penggunaan Latar Belakang Tinggi</string>
+    <string name="app_diag_tip_high_bg_1">Aplikasi kekal aktif di latar belakang selama %1$s jam walaupun skrin ditutup.</string>
+    <string name="app_diag_tip_high_bg_2">Gunakan butang \'Sekat Latar Belakang Terus (Shizuku)\' di bawah atau tukar tetapan bateri aplikasi kepada \'Terhad\' (Restricted).</string>
+    <string name="app_diag_tip_high_bg_night">Sebanyak %1$d%% tenaga digunakan antara jam 12:00 tengah malam hingga 6:00 pagi.</string>
+    <string name="app_diag_tip_high_bg_gps">Hadkan kebenaran Lokasi (GPS) kepada \'Semasa menggunakan aplikasi sahaja\'.</string>
+    <string name="app_diag_title_high_fg">Penggunaan Skrin Aktif Tinggi</string>
+    <string name="app_diag_tip_high_fg_1">Penggunaan didominasi oleh skrin aktif (%1$s jam) dan pemprosesan grafik/data.</string>
+    <string name="app_diag_tip_high_fg_2">Aktifkan Mod Gelap (Dark Mode) di dalam %1$s untuk menjimatkan kuasa skrin AMOLED.</string>
+    <string name="app_diag_tip_high_fg_3">Rendahkan kecerahan skrin atau gunakan Wi-Fi berbanding data mudah alih 4G/5G semasa sesi panjang.</string>
+    <string name="app_diag_title_night_bg">Aktiviti Latar Belakang Waktu Malam</string>
+    <string name="app_diag_tip_night_1">Aplikasi dikesan aktif pada waktu tidur (00:00 - 06:00) dan membangunkan peranti daripada mod Deep Sleep.</string>
+    <string name="app_diag_tip_night_2">Sekat aktiviti latar belakang aplikasi ini sebelum tidur.</string>
+    <string name="app_diag_title_normal">Penggunaan Tenaga Normal</string>
+    <string name="app_diag_tip_normal">Penggunaan bateri oleh %1$s adalah terkawal dan seimbang dengan tempoh penggunaannya.</string>
 
     <!-- Skrin Tetapan -->
     <string name="settings_title">Tetapan &amp; Kemas Kini</string>

@@ -54,12 +54,14 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.muzrc.voltpulse.R
 import com.muzrc.voltpulse.core.usage.AppBatteryInsight
 import com.muzrc.voltpulse.core.usage.AppUsageTracker
 import com.muzrc.voltpulse.ui.components.formatHoursToHm
@@ -148,7 +150,7 @@ fun AppUsageScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Penggunaan Tenaga Aplikasi (24 Jam)",
+                    text = stringResource(R.string.apps_title),
                     style = MaterialTheme.typography.headlineSmall,
                     color = TextPrimary,
                     modifier = Modifier.weight(1f)
@@ -156,7 +158,7 @@ fun AppUsageScreen(
                 IconButton(onClick = { viewModel.refreshData() }) {
                     Icon(
                         imageVector = Icons.Outlined.Refresh,
-                        contentDescription = "Segar Semula",
+                        contentDescription = stringResource(R.string.apps_refresh_cd),
                         tint = ElectricCyan
                     )
                 }
@@ -173,13 +175,13 @@ fun AppUsageScreen(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Kebenaran Akses Penggunaan Diperlukan",
+                            text = stringResource(R.string.apps_perm_title),
                             style = MaterialTheme.typography.titleMedium,
                             color = DischargeAmber
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Untuk mengesan aplikasi mana yang menggunakan tenaga di skrin dan latar belakang, sila benarkan akses Usage Stats untuk VoltPulse.",
+                            text = stringResource(R.string.apps_perm_desc),
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary
                         )
@@ -191,7 +193,7 @@ fun AppUsageScreen(
                                 contentColor = AmoledBlack
                             )
                         ) {
-                            Text("Buka Tetapan Akses Penggunaan")
+                            Text(stringResource(R.string.apps_perm_btn))
                         }
                     }
                 }
@@ -204,7 +206,7 @@ fun AppUsageScreen(
             if (uiState.appInsights.isEmpty() && !uiState.isLoading) {
                 item {
                     Text(
-                        text = "Tiada data penggunaan aplikasi direkodkan dalam 24 jam terakhir.",
+                        text = stringResource(R.string.apps_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -212,7 +214,7 @@ fun AppUsageScreen(
             } else {
                 item {
                     Text(
-                        text = "Tekan mana-mana aplikasi untuk graf mengikut jam & cadangan penjimatan:",
+                        text = stringResource(R.string.apps_tap_hint),
                         style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary
                     )
@@ -232,6 +234,7 @@ fun AppUsageScreen(
 @Composable
 private fun TotalUsageSummaryCard(uiState: AppUsageUiState) {
     val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+    val pctFormatted = String.format(Locale.US, "%.1f", uiState.totalDrainPercentOfBattery)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -246,7 +249,7 @@ private fun TotalUsageSummaryCard(uiState: AppUsageUiState) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "JUMLAH PENGGUNAAN BATERI (24 JAM)",
+                    text = stringResource(R.string.apps_summary_title),
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary
                 )
@@ -255,7 +258,11 @@ private fun TotalUsageSummaryCard(uiState: AppUsageUiState) {
                     color = if (uiState.isShizukuActive) ChargeGreen.copy(alpha = 0.16f) else DarkOutline
                 ) {
                     Text(
-                        text = if (uiState.isShizukuActive) "MOD SHIZUKU" else "MOD STANDARD",
+                        text = if (uiState.isShizukuActive) {
+                            stringResource(R.string.apps_mode_shizuku)
+                        } else {
+                            stringResource(R.string.apps_mode_standard)
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = if (uiState.isShizukuActive) ChargeGreen else TextSecondary,
                         fontWeight = FontWeight.Bold,
@@ -279,7 +286,7 @@ private fun TotalUsageSummaryCard(uiState: AppUsageUiState) {
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = String.format(Locale.US, "(%.1f%% kapasiti)", uiState.totalDrainPercentOfBattery),
+                    text = stringResource(R.string.apps_capacity_pct, pctFormatted),
                     style = MaterialTheme.typography.bodyMedium,
                     color = DischargeAmber,
                     modifier = Modifier.padding(bottom = 6.dp)
@@ -296,7 +303,7 @@ private fun TotalUsageSummaryCard(uiState: AppUsageUiState) {
             ) {
                 Column {
                     Text(
-                        text = "SKRIN AKTIF",
+                        text = stringResource(R.string.apps_screen_active),
                         style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary
                     )
@@ -308,7 +315,7 @@ private fun TotalUsageSummaryCard(uiState: AppUsageUiState) {
                 }
                 Column {
                     Text(
-                        text = "LATAR BELAKANG",
+                        text = stringResource(R.string.apps_background),
                         style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary
                     )
@@ -320,7 +327,7 @@ private fun TotalUsageSummaryCard(uiState: AppUsageUiState) {
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = "AUTO-KEMASKINI",
+                        text = stringResource(R.string.apps_auto_update),
                         style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary
                     )
@@ -380,13 +387,21 @@ private fun AppUsageRowCard(
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Skrin: ${formatHoursToHm(fgHours)} • Latar Belakang: ${formatHoursToHm(bgHours)}",
+                    text = stringResource(
+                        R.string.apps_row_screen_bg,
+                        formatHoursToHm(fgHours),
+                        formatHoursToHm(bgHours)
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "Puncak: ${insight.peakHourRange} • ${insight.diagnosisTitle}",
+                    text = stringResource(
+                        R.string.apps_row_peak_diag,
+                        insight.peakHourRange,
+                        insight.diagnosisTitle
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (bgHours >= 4f) OverheatRed else TextSecondary
                 )
@@ -406,7 +421,7 @@ private fun AppUsageRowCard(
                 )
                 if (insight.isShizukuSystemMeasured) {
                     Text(
-                        text = "Sistem",
+                        text = stringResource(R.string.apps_system_measured),
                         style = MaterialTheme.typography.labelSmall,
                         color = ChargeGreen
                     )
@@ -427,6 +442,8 @@ private fun AppDetailBottomSheetContent(
 ) {
     val fgHours = insight.foregroundTimeMs / 3_600_000f
     val bgHours = insight.backgroundTimeMs / 3_600_000f
+    val pctTotalStr = String.format(Locale.US, "%.1f", insight.percentageOfTotalDrain)
+    val peakMahStr = String.format(Locale.US, "%.0f", insight.peakHourMah)
 
     Column(
         modifier = Modifier
@@ -463,7 +480,7 @@ private fun AppDetailBottomSheetContent(
                     color = DischargeAmber
                 )
                 Text(
-                    text = String.format(Locale.US, "%.1f%% daripada jumlah", insight.percentageOfTotalDrain),
+                    text = stringResource(R.string.apps_pct_of_total, pctTotalStr),
                     style = MaterialTheme.typography.labelSmall,
                     color = ElectricCyan
                 )
@@ -484,12 +501,12 @@ private fun AppDetailBottomSheetContent(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Skrin Aktif: ${formatHoursToHm(fgHours)}",
+                        text = stringResource(R.string.apps_detail_screen, formatHoursToHm(fgHours)),
                         style = MaterialTheme.typography.bodyMedium,
                         color = ChargeGreen
                     )
                     Text(
-                        text = "Latar Belakang: ${formatHoursToHm(bgHours)}",
+                        text = stringResource(R.string.apps_detail_bg, formatHoursToHm(bgHours)),
                         style = MaterialTheme.typography.bodyMedium,
                         color = DischargeAmber
                     )
@@ -504,11 +521,10 @@ private fun AppDetailBottomSheetContent(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = String.format(
-                            Locale.US,
-                            "Jam Paling Banyak Guna Kuasa: %s (~%.0f mAh)",
+                        text = stringResource(
+                            R.string.apps_detail_peak_hour,
                             insight.peakHourRange,
-                            insight.peakHourMah
+                            peakMahStr
                         ),
                         style = MaterialTheme.typography.labelSmall,
                         color = OverheatRed,
@@ -521,7 +537,7 @@ private fun AppDetailBottomSheetContent(
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "PECAHAN PENGGUNAAN MENGIKUT JAM (24 JAM)",
+            text = stringResource(R.string.apps_detail_hourly_title),
             style = MaterialTheme.typography.labelSmall,
             color = TextSecondary
         )
@@ -589,9 +605,9 @@ private fun AppDetailBottomSheetContent(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    LegendDot(color = OverheatRed, text = "Jam Puncak")
-                    LegendDot(color = ElectricCyan, text = "Dominan Skrin")
-                    LegendDot(color = DischargeAmber, text = "Latar Belakang")
+                    LegendDot(color = OverheatRed, text = stringResource(R.string.apps_legend_peak))
+                    LegendDot(color = ElectricCyan, text = stringResource(R.string.apps_legend_screen))
+                    LegendDot(color = DischargeAmber, text = stringResource(R.string.apps_legend_bg))
                 }
             }
         }
@@ -614,7 +630,7 @@ private fun AppDetailBottomSheetContent(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Cadangan Penjimatan: ${insight.diagnosisTitle}",
+                        text = stringResource(R.string.apps_detail_recommendations, insight.diagnosisTitle),
                         style = MaterialTheme.typography.titleMedium,
                         color = ChargeGreen
                     )
@@ -669,7 +685,7 @@ private fun AppDetailBottomSheetContent(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Sekat Latar Belakang Terus (Shizuku)")
+                Text(stringResource(R.string.apps_btn_restrict_shizuku))
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -687,7 +703,7 @@ private fun AppDetailBottomSheetContent(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Henti Paksa Aplikasi (Force Stop)", color = OverheatRed)
+                Text(stringResource(R.string.apps_btn_force_stop), color = OverheatRed)
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -705,7 +721,7 @@ private fun AppDetailBottomSheetContent(
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Buka Tetapan Aplikasi Sistem", color = ElectricCyan)
+            Text(stringResource(R.string.apps_btn_open_settings), color = ElectricCyan)
         }
 
         Spacer(modifier = Modifier.height(24.dp))

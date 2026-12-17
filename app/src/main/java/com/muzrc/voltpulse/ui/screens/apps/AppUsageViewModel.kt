@@ -3,6 +3,8 @@ package com.muzrc.voltpulse.ui.screens.apps
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.muzrc.voltpulse.R
+import com.muzrc.voltpulse.core.locale.LocaleHelper
 import com.muzrc.voltpulse.core.sensor.BatteryHealthCalculator
 import com.muzrc.voltpulse.core.sensor.BatteryTelemetryManager
 import com.muzrc.voltpulse.core.shizuku.ShizukuBridge
@@ -53,14 +55,15 @@ class AppUsageViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun restrictAppWithShizuku(packageName: String, appLabel: String) {
+        val ctx = getApplication<Application>()
         viewModelScope.launch {
-            val ok = ShizukuBridge.restrictBackgroundViaShizuku(getApplication(), packageName)
+            val ok = ShizukuBridge.restrictBackgroundViaShizuku(ctx, packageName)
             _uiState.update {
                 it.copy(
                     actionFeedbackMessage = if (ok) {
-                        "Berjaya menyekat proses latar belakang untuk $appLabel."
+                        LocaleHelper.getString(ctx, R.string.apps_shizuku_restrict_success, appLabel)
                     } else {
-                        "Gagal melaksanakan arahan Shizuku. Pastikan servis Shizuku aktif."
+                        LocaleHelper.getString(ctx, R.string.apps_shizuku_restrict_fail)
                     }
                 )
             }
@@ -68,14 +71,15 @@ class AppUsageViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun forceStopAppWithShizuku(packageName: String, appLabel: String) {
+        val ctx = getApplication<Application>()
         viewModelScope.launch {
-            val ok = ShizukuBridge.forceStopViaShizuku(getApplication(), packageName)
+            val ok = ShizukuBridge.forceStopViaShizuku(ctx, packageName)
             _uiState.update {
                 it.copy(
                     actionFeedbackMessage = if (ok) {
-                        "$appLabel telah dihentikan paksa (Force Stopped)."
+                        LocaleHelper.getString(ctx, R.string.apps_shizuku_forcestop_success, appLabel)
                     } else {
-                        "Gagal menghentikan $appLabel melalui Shizuku."
+                        LocaleHelper.getString(ctx, R.string.apps_shizuku_forcestop_fail, appLabel)
                     }
                 )
             }

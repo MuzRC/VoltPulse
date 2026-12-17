@@ -10,6 +10,19 @@
     <string name="nav_apps">Apps</string>
     <string name="nav_settings">Settings</string>
 
+    <!-- Battery Status & Charge Source -->
+    <string name="charge_source_ac">AC Charger</string>
+    <string name="charge_source_usb">USB</string>
+    <string name="charge_source_wireless">Wireless</string>
+    <string name="charge_source_dock">Dock</string>
+    <string name="charge_source_battery">Battery</string>
+    <string name="battery_health_good">Good</string>
+    <string name="battery_health_overheat">Overheat</string>
+    <string name="battery_health_dead">Dead</string>
+    <string name="battery_health_over_voltage">Over Voltage</string>
+    <string name="battery_health_cold">Cold</string>
+    <string name="battery_health_normal">Normal</string>
+
     <!-- Foreground Notification -->
     <string name="notif_channel_name">Real-time Battery Monitoring</string>
     <string name="notif_channel_desc">Displays live battery current, voltage, and temperature.</string>
@@ -21,10 +34,7 @@
     <string name="updater_download_title">Downloading VoltPulse v%1$s</string>
     <string name="updater_download_desc">Updating battery monitor app…</string>
     <string name="update_dialog_title">VoltPulse Update v%1$s</string>
-    <string name="update_dialog_body">A new version (Build #%1$d) is available on GitHub.
-
-Release Notes:
-%2$s</string>
+    <string name="update_dialog_body">A new version (Build #%1$d) is available on GitHub.\n\nRelease Notes:\n%2$s</string>
     <string name="update_dialog_btn_download">Download &amp; Install</string>
     <string name="update_dialog_btn_later">Later</string>
 
@@ -55,6 +65,71 @@ Release Notes:
     <string name="chart_collecting_data">Collecting historical data points. The chart will draw automatically once enough logs are available.</string>
     <string name="chart_legend_battery" formatted="false">● Battery Level (%)</string>
     <string name="chart_legend_temp">● Temp (%1$s°C – %2$s°C)</string>
+
+    <!-- History Screen -->
+    <string name="history_title">Charge &amp; Discharge History</string>
+    <string name="history_empty">No completed session records yet. Let VoltPulse monitor your device\'s charge and discharge cycles.</string>
+    <string name="history_session_charge">CHARGE SESSION</string>
+    <string name="history_session_discharge">DISCHARGE SESSION</string>
+    <string name="history_duration">Duration: %1$s</string>
+    <string name="history_duration_with_sot">Duration: %1$s • SOT: %2$s</string>
+    <string name="history_peak_temp">Peak Temp: %1$s°C</string>
+
+    <!-- App Usage Screen -->
+    <string name="apps_title">App Power Usage (24H)</string>
+    <string name="apps_refresh_cd">Refresh</string>
+    <string name="apps_perm_title">Usage Access Permission Required</string>
+    <string name="apps_perm_desc">To detect which apps consume power on-screen and in the background, please grant Usage Stats access for VoltPulse.</string>
+    <string name="apps_perm_btn">Open Usage Access Settings</string>
+    <string name="apps_empty">No app usage data recorded in the last 24 hours.</string>
+    <string name="apps_tap_hint">Tap any app for hourly breakdown &amp; battery-saving tips:</string>
+    <string name="apps_summary_title">TOTAL BATTERY USAGE (24H)</string>
+    <string name="apps_mode_shizuku">SHIZUKU MODE</string>
+    <string name="apps_mode_standard">STANDARD MODE</string>
+    <string name="apps_capacity_pct">(%1$s%% capacity)</string>
+    <string name="apps_screen_active">ACTIVE SCREEN</string>
+    <string name="apps_background">BACKGROUND</string>
+    <string name="apps_auto_update">AUTO-UPDATE</string>
+    <string name="apps_row_screen_bg">Screen: %1$s • Background: %2$s</string>
+    <string name="apps_row_peak_diag">Peak: %1$s • %2$s</string>
+    <string name="apps_system_measured">System</string>
+    <string name="apps_pct_of_total">%1$s%% of total</string>
+    <string name="apps_detail_screen">Active Screen: %1$s</string>
+    <string name="apps_detail_bg">Background: %1$s</string>
+    <string name="apps_detail_peak_hour">Highest Power Hour: %1$s (~%2$s mAh)</string>
+    <string name="apps_detail_hourly_title">HOURLY USAGE BREAKDOWN (24H)</string>
+    <string name="apps_legend_peak">Peak Hour</string>
+    <string name="apps_legend_screen">Screen Dominant</string>
+    <string name="apps_legend_bg">Background</string>
+    <string name="apps_detail_recommendations">Saving Tips: %1$s</string>
+    <string name="apps_btn_restrict_shizuku">Restrict Background Directly (Shizuku)</string>
+    <string name="apps_btn_force_stop">Force Stop App</string>
+    <string name="apps_btn_open_settings">Open System App Settings</string>
+    <string name="apps_shizuku_restrict_success">Successfully restricted background processes for %1$s.</string>
+    <string name="apps_shizuku_restrict_fail">Failed to execute Shizuku command. Ensure the Shizuku service is active.</string>
+    <string name="apps_shizuku_forcestop_success">%1$s has been force stopped.</string>
+    <string name="apps_shizuku_forcestop_fail">Failed to force stop %1$s via Shizuku.</string>
+
+    <!-- App Diagnostics -->
+    <string name="app_diag_shizuku_verified">This mAh reading is verified directly from the Android system engine (dumpsys batterystats: CPU, Modem &amp; Wakelock).</string>
+    <string name="app_diag_title_network_system">Active System / Network Utility</string>
+    <string name="app_diag_tip_network_bg_1">This app runs a network or system service continuously in the background.</string>
+    <string name="app_diag_tip_network_bg_2">If it is a VPN/DNS app or network monitor, turn off the service when not needed to save modem &amp; CPU power.</string>
+    <string name="app_diag_tip_network_normal">Power usage is within the normal range for a system component or network utility.</string>
+    <string name="app_diag_title_high_bg">High Background Usage</string>
+    <string name="app_diag_tip_high_bg_1">App stayed active in the background for %1$s hours even while the screen was off.</string>
+    <string name="app_diag_tip_high_bg_2">Use the \'Restrict Background Directly (Shizuku)\' button below or set the app battery setting to \'Restricted\'.</string>
+    <string name="app_diag_tip_high_bg_night">%1$d%% of power was consumed between 12:00 AM and 6:00 AM.</string>
+    <string name="app_diag_tip_high_bg_gps">Limit Location (GPS) permission to \'While using the app\'.</string>
+    <string name="app_diag_title_high_fg">High Active Screen Usage</string>
+    <string name="app_diag_tip_high_fg_1">Usage is dominated by active screen time (%1$s hours) and graphics/data processing.</string>
+    <string name="app_diag_tip_high_fg_2">Enable Dark Mode inside %1$s to save AMOLED display power.</string>
+    <string name="app_diag_tip_high_fg_3">Lower screen brightness or use Wi-Fi instead of 4G/5G mobile data during long sessions.</string>
+    <string name="app_diag_title_night_bg">Nighttime Background Activity</string>
+    <string name="app_diag_tip_night_1">App was detected active during sleep hours (00:00 - 06:00), waking the device from Deep Sleep.</string>
+    <string name="app_diag_tip_night_2">Restrict this app\'s background activity before sleeping.</string>
+    <string name="app_diag_title_normal">Normal Power Usage</string>
+    <string name="app_diag_tip_normal">Battery usage by %1$s is well-controlled and balanced with its usage duration.</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings &amp; Updates</string>

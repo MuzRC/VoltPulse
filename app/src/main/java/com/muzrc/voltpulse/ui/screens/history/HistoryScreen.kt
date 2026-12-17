@@ -21,8 +21,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.muzrc.voltpulse.R
 import com.muzrc.voltpulse.data.local.entity.ChargeSessionEntity
 import com.muzrc.voltpulse.ui.components.formatHoursToHm
 import com.muzrc.voltpulse.ui.theme.ChargeGreen
@@ -48,7 +50,7 @@ fun HistoryScreen(
     ) {
         item {
             Text(
-                text = "Sejarah Kitaran Cas & Nyahcas",
+                text = stringResource(R.string.history_title),
                 style = MaterialTheme.typography.headlineSmall,
                 color = TextPrimary
             )
@@ -57,7 +59,7 @@ fun HistoryScreen(
         if (sessions.isEmpty()) {
             item {
                 Text(
-                    text = "Belum ada rekod sesi lengkap. Biarkan VoltPulse memantau kitaran cas dan nyahcas peranti anda.",
+                    text = stringResource(R.string.history_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
                     modifier = Modifier.padding(top = 12.dp)
@@ -78,6 +80,9 @@ private fun SessionHistoryCard(session: ChargeSessionEntity) {
     val dateFormat = SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault())
     val durationHours = ((session.endTime - session.startTime).coerceAtLeast(0L)) / 3_600_000f
     val sotHours = session.screenOnDurationMs / 3_600_000f
+    val durationText = formatHoursToHm(durationHours)
+    val sotText = formatHoursToHm(sotHours)
+    val peakTempText = String.format(Locale.US, "%.1f", session.maxTemperatureC)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -91,7 +96,11 @@ private fun SessionHistoryCard(session: ChargeSessionEntity) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = if (isCharge) "SESI PENGECASAN" else "SESI NYAHCAS",
+                    text = if (isCharge) {
+                        stringResource(R.string.history_session_charge)
+                    } else {
+                        stringResource(R.string.history_session_discharge)
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = accentColor
                 )
@@ -127,13 +136,16 @@ private fun SessionHistoryCard(session: ChargeSessionEntity) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Tempoh: ${formatHoursToHm(durationHours)}" +
-                            if (!isCharge) " • SOT: ${formatHoursToHm(sotHours)}" else "",
+                    text = if (!isCharge) {
+                        stringResource(R.string.history_duration_with_sot, durationText, sotText)
+                    } else {
+                        stringResource(R.string.history_duration, durationText)
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary
                 )
                 Text(
-                    text = String.format(Locale.US, "Suhu Puncak: %.1f°C", session.maxTemperatureC),
+                    text = stringResource(R.string.history_peak_temp, peakTempText),
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary
                 )

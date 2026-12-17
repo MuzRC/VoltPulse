@@ -10,6 +10,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Process
 import android.provider.Settings
+import com.muzrc.voltpulse.R
+import com.muzrc.voltpulse.core.locale.LocaleHelper
 import com.muzrc.voltpulse.core.shizuku.ShizukuBridge
 import com.muzrc.voltpulse.data.local.entity.AppUsageEntity
 import com.muzrc.voltpulse.data.local.entity.BatteryLogEntity
@@ -321,6 +323,7 @@ object AppUsageTracker {
 
             val isShizukuMeasured = hasShizukuData && shizukuSystemMahMap.containsKey(pkg)
             val (diagTitle, adviceList) = generateDiagnostics(
+                context = context,
                 packageName = pkg,
                 appLabel = label,
                 fgMs = times.first,
@@ -366,6 +369,7 @@ object AppUsageTracker {
     }
 
     private fun generateDiagnostics(
+        context: Context,
         packageName: String,
         appLabel: String,
         fgMs: Long,
@@ -392,46 +396,54 @@ object AppUsageTracker {
 
         val tips = mutableListOf<String>()
         if (isShizukuMeasured) {
-            tips.add("Bacaan mAh ini disahkan terus daripada enjin sistem Android (dumpsys batterystats: CPU, Modem & Wakelock).")
+            tips.add(LocaleHelper.getString(context, R.string.app_diag_shizuku_verified))
         }
 
         return when {
             isNetworkOrSystemTool -> {
                 if (bgHours > 4f) {
-                    tips.add("Aplikasi ini menjalankan perkhidmatan rangkaian atau sistem secara berterusan di latar belakang.")
-                    tips.add("Jika ia adalah aplikasi VPN/DNS atau pemantau rangkaian, matikan servis apabila tidak diperlukan untuk menjimatkan tenaga modem & CPU.")
+                    tips.add(LocaleHelper.getString(context, R.string.app_diag_tip_network_bg_1))
+                    tips.add(LocaleHelper.getString(context, R.string.app_diag_tip_network_bg_2))
                 } else {
-                    tips.add("Penggunaan tenaga berada dalam julat normal bagi komponen sistem atau utiliti rangkaian.")
+                    tips.add(LocaleHelper.getString(context, R.string.app_diag_tip_network_normal))
                 }
-                "Utiliti Sistem / Rangkaian Aktif" to tips
+                LocaleHelper.getString(context, R.string.app_diag_title_network_system) to tips
             }
 
             bgHours >= 4f || (bgRatio > 0.65f && totalMah > 80f) -> {
-                tips.add("Aplikasi kekal aktif di latar belakang selama ${String.format(Locale.US, "%.1f", bgHours)} jam walaupun skrin ditutup.")
-                tips.add("Gunakan butang 'Sekat Latar Belakang (Shizuku)' di bawah atau tukar tetapan bateri aplikasi kepada 'Terhad' (Restricted).")
+                val bgHoursStr = String.format(Locale.US, "%.1f", bgHours)
+                tips.add(LocaleHelper.getString(context, R.string.app_diag_tip_high_bg_1, bgHoursStr))
+                tips.add(LocaleHelper.getString(context, R.string.app_diag_tip_high_bg_2))
                 if (nightRatio > 0.25f) {
-                    tips.add("Sebanyak ${(nightRatio * 100).toInt()}% tenaga digunakan antara jam 12:00 tengah malam hingga 6:00 pagi.")
+                    tips.add(
+                        LocaleHelper.getString(
+                            context,
+                            R.string.app_diag_tip_high_bg_night,
+                            (nightRatio * 100).toInt()
+                        )
+                    )
                 }
-                tips.add("Hadkan kebenaran Lokasi (GPS) kepada 'Semasa menggunakan aplikasi sahaja'.")
-                "Penggunaan Latar Belakang Tinggi" to tips
+                tips.add(LocaleHelper.getString(context, R.string.app_diag_tip_high_bg_gps))
+                LocaleHelper.getString(context, R.string.app_diag_title_high_bg) to tips
             }
 
             fgHours >= 1.5f -> {
-                tips.add("Penggunaan didominasi oleh skrin aktif (${String.format(Locale.US, "%.1f", fgHours)} jam) dan pemprosesan grafik/data.")
-                tips.add("Aktifkan Mod Gelap (Dark Mode) di dalam $appLabel untuk menjimatkan kuasa skrin AMOLED.")
-                tips.add("Rendahkan kecerahan skrin atau gunakan Wi-Fi berbanding data mudah alih 4G/5G semasa sesi panjang.")
-                "Penggunaan Skrin Aktif Tinggi" to tips
+                val fgHoursStr = String.format(Locale.US, "%.1f", fgHours)
+                tips.add(LocaleHelper.getString(context, R.string.app_diag_tip_high_fg_1, fgHoursStr))
+                tips.add(LocaleHelper.getString(context, R.string.app_diag_tip_high_fg_2, appLabel))
+                tips.add(LocaleHelper.getString(context, R.string.app_diag_tip_high_fg_3))
+                LocaleHelper.getString(context, R.string.app_diag_title_high_fg) to tips
             }
 
             nightRatio > 0.35f && totalMah > 40f -> {
-                tips.add("Aplikasi dikesan aktif pada waktu tidur (00:00 - 06:00) dan membangunkan peranti daripada mod Deep Sleep.")
-                tips.add("Sekat aktiviti latar belakang aplikasi ini sebelum tidur.")
-                "Aktiviti Latar Belakang Waktu Malam" to tips
+                tips.add(LocaleHelper.getString(context, R.string.app_diag_tip_night_1))
+                tips.add(LocaleHelper.getString(context, R.string.app_diag_tip_night_2))
+                LocaleHelper.getString(context, R.string.app_diag_title_night_bg) to tips
             }
 
             else -> {
-                tips.add("Penggunaan bateri oleh $appLabel adalah terkawal dan seimbang dengan tempoh penggunaannya.")
-                "Penggunaan Tenaga Normal" to tips
+                tips.add(LocaleHelper.getString(context, R.string.app_diag_tip_normal, appLabel))
+                LocaleHelper.getString(context, R.string.app_diag_title_normal) to tips
             }
         }
     }

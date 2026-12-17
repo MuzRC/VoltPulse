@@ -117,9 +117,10 @@ REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
 - Penyediaan fail PANDUAN_HANDOFF_AI.txt dan pemetaan struktur fail projek.
 - Fasa 1 Dwibahasa (BM & EN): Penambahan LocaleHelper.kt, sumber bahasa values/strings.xml (EN) dan values-ms/strings.xml (BM), integrasi attachBaseContext pada VoltPulseApp.kt dan MainActivity.kt, serta kad pilihan bahasa (Sistem / Melayu / English) dan migrasi penuh teks pada SettingsScreen.kt dan SettingsViewModel.kt.
 - Fasa 2 Dwibahasa (BM & EN): Migrasi penuh teks dwibahasa bagi VoltPulseNavGraph.kt, HealthMetricGrid.kt, RealtimePowerCard.kt, TelemetryChartCanvas.kt, UpdateDialog.kt, BatteryMonitorService.kt (termasuk kemas kini notifikasi & saluran serta-merta), GitHubUpdateManager.kt, serta sambungan konteks bahasa pada SettingsViewModel.kt dan penambahan sumber teks dalam values/strings.xml & values-ms/strings.xml.
+- Fasa 3 Dwibahasa (BM & EN - Penutup): Migrasi penuh teks dwibahasa bagi DashboardScreen.kt, HistoryScreen.kt, AppUsageScreen.kt, AppUsageViewModel.kt, AppUsageTracker.kt (semua tajuk diagnostik & cadangan penjimatan), dan BatteryTelemetryManager.kt (sumber cas & status kesihatan bateri), serta pelengkapan penuh values/strings.xml (EN) dan values-ms/strings.xml (BM). Semakan pengesahan menunjukkan BatteryHealthCalculator.kt, DashboardViewModel.kt, HistoryViewModel.kt, dan ShizukuBridge.kt tiada teks UI.
 
 ### 2. SEDANG DILAKSANAKAN
-- Menunggu fail daripada pengguna untuk semakan Fasa 3 (skrin utama Dashboard, History, AppUsage beserta ViewModel dan modul teras sensor/shizuku/usage).
+- (Tiada buat masa ini — fungsi dwibahasa BM & EN selesai sepenuhnya merentasi keseluruhan projek)
 
 ### 3. DALAM PERANCANGAN
-- Fasa 3 Dwibahasa (Penutup): Migrasi teks skrin DashboardScreen.kt, DashboardViewModel.kt, HistoryScreen.kt, HistoryViewModel.kt, AppUsageScreen.kt, AppUsageViewModel.kt, serta penyelarasan label status bateri pada modul sensor/shizuku/usage (BatteryTelemetryManager.kt, BatteryHealthCalculator.kt, ShizukuBridge.kt, AppUsageTracker.kt).
+- Menunggu pengujian kompilasi APK (GitHub Actions) dan arahan fungsi baharu seterusnya daripada pengguna.
