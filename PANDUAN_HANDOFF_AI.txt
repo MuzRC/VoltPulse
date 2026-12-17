@@ -56,6 +56,7 @@ PANDUAN HANDOFF AI - PROJEK VOLTPULSE
 │           │               │   └── repository
 │           │               │       └── BatteryRepository.kt
 │           │               ├── service
+│           │               │   ├── ApkDownloadService.kt
 │           │               │   ├── BatteryMonitorService.kt
 │           │               │   ├── BootReceiver.kt
 │           │               │   └── LogCleanupWorker.kt
@@ -104,7 +105,7 @@ PANDUAN HANDOFF AI - PROJEK VOLTPULSE
 ├── settings.gradle.kts
 └── version.json
 
-38 directories, 49 files
+38 directories, 50 files
 ====================================================================
 [TAMAT STRUKTUR FAIL PROJEK]
 ====================================================================
@@ -117,11 +118,12 @@ REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
 - Penyediaan fail PANDUAN_HANDOFF_AI.txt dan pemetaan struktur fail projek.
 - Fasa 1 Dwibahasa (BM & EN): Penambahan LocaleHelper.kt, sumber bahasa values/strings.xml (EN) dan values-ms/strings.xml (BM), integrasi attachBaseContext pada VoltPulseApp.kt dan MainActivity.kt, serta kad pilihan bahasa (Sistem / Melayu / English) dan migrasi penuh teks pada SettingsScreen.kt dan SettingsViewModel.kt.
 - Fasa 2 Dwibahasa (BM & EN): Migrasi penuh teks dwibahasa bagi VoltPulseNavGraph.kt, HealthMetricGrid.kt, RealtimePowerCard.kt, TelemetryChartCanvas.kt, UpdateDialog.kt, BatteryMonitorService.kt (termasuk kemas kini notifikasi & saluran serta-merta), GitHubUpdateManager.kt, serta sambungan konteks bahasa pada SettingsViewModel.kt dan penambahan sumber teks dalam values/strings.xml & values-ms/strings.xml.
-- Fasa 3 Dwibahasa (BM & EN - Penutup): Migrasi penuh teks dwibahasa bagi DashboardScreen.kt, HistoryScreen.kt, AppUsageScreen.kt, AppUsageViewModel.kt, AppUsageTracker.kt (semua tajuk diagnostik & cadangan penjimatan), dan BatteryTelemetryManager.kt (sumber cas & status kesihatan bateri), serta pelengkapan penuh values/strings.xml (EN) dan values-ms/strings.xml (BM). Semakan pengesahan menunjukkan BatteryHealthCalculator.kt, DashboardViewModel.kt, HistoryViewModel.kt, dan ShizukuBridge.kt tiada teks UI.
-- Pembaikan Kompilasi (Hotfix): Membaiki ralat rujukan konteks dalam blok NotificationChannel.apply pada BatteryMonitorService.kt dengan mengambil teks saluran sebelum blok apply.
+- Fasa 3 Dwibahasa (BM & EN - Penutup): Migrasi penuh teks dwibahasa bagi DashboardScreen.kt, HistoryScreen.kt, AppUsageScreen.kt, AppUsageViewModel.kt, AppUsageTracker.kt (semua tajuk diagnostik & cadangan penjimatan), dan BatteryTelemetryManager.kt (sumber cas & status kesihatan bateri), serta pelengkapan penuh values/strings.xml (EN) dan values-ms/strings.xml (BM).
+- Pembaikan Kompilasi (Hotfix): Membaiki ralat rujukan konteks dalam blok NotificationChannel.apply pada BatteryMonitorService.kt.
+- Naik Taraf Pengurus Kemas Kini & Semakan Kebenaran: Menambah ApkDownloadService.kt (foreground service + PARTIAL_WAKE_LOCK untuk muat turun dalam aplikasi berterusan walau skrin padam dengan sokongan HTTP redirect), bar kemajuan langsung & butang Pasang APK pada UpdateDialog.kt dan SettingsScreen.kt, kad Semakan Kebenaran Aplikasi (Notifikasi, Akses Penggunaan, Pasang Aplikasi Sumber Luar, Abaikan Pengoptimuman Bateri) pada SettingsScreen.kt & SettingsViewModel.kt, kebenaran WAKE_LOCK & REQUEST_IGNORE_BATTERY_OPTIMIZATIONS dalam AndroidManifest.xml, serta sumber teks penuh BM & EN.
 
 ### 2. SEDANG DILAKSANAKAN
-- (Tiada buat masa ini — fungsi dwibahasa BM & EN dan pembaikan kompilasi siap untuk diuji di GitHub Actions)
+- (Tiada buat masa ini — ciri muat turun dalam aplikasi & semakan kebenaran di Tetapan siap untuk dikompilasi di GitHub Actions)
 
 ### 3. DALAM PERANCANGAN
-- Menunggu pengesahan kompilasi APK berjaya di GitHub Actions dan arahan fungsi baharu seterusnya daripada pengguna.
+- Menunggu pengesahan kompilasi APK dan ujian fungsi daripada pengguna untuk arahan seterusnya.

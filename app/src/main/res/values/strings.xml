@@ -28,14 +28,30 @@
     <string name="notif_channel_desc">Displays live battery current, voltage, and temperature.</string>
     <string name="notif_content_format">Temp: %1$s°C | Voltage: %2$d mV | %3$s</string>
 
-    <!-- Updater -->
+    <!-- Updater & In-App APK Downloader -->
     <string name="updater_http_error">GitHub server error: HTTP %1$d</string>
     <string name="updater_default_release_notes">New update available.</string>
     <string name="updater_download_title">Downloading VoltPulse v%1$s</string>
     <string name="updater_download_desc">Updating battery monitor app…</string>
+    <string name="updater_notif_channel_name">App Update Downloads</string>
+    <string name="updater_notif_channel_desc">Shows live progress when downloading VoltPulse APK updates in the background.</string>
+    <string name="updater_progress_mb">%1$d%% • %2$s MB / %3$s MB</string>
+    <string name="updater_progress_unknown_mb">Downloaded %1$s MB…</string>
+    <string name="updater_notif_done_title">VoltPulse v%1$s Ready to Install</string>
+    <string name="updater_notif_done_desc">Download complete. Open VoltPulse and tap Install APK.</string>
+    <string name="updater_notif_failed_title">VoltPulse v%1$s Download Failed</string>
     <string name="update_dialog_title">VoltPulse Update v%1$s</string>
     <string name="update_dialog_body">A new version (Build #%1$d) is available on GitHub.\n\nRelease Notes:\n%2$s</string>
-    <string name="update_dialog_btn_download">Download &amp; Install</string>
+    <string name="update_dialog_screen_off_note">Download continues running in the background even when the screen is turned off.</string>
+    <string name="update_dialog_download_complete">Download complete! Tap the button below to install the APK.</string>
+    <string name="update_dialog_download_failed">Download failed: %1$s</string>
+    <string name="update_dialog_download_cancelled">Download cancelled.</string>
+    <string name="update_dialog_btn_download">Download Update</string>
+    <string name="update_dialog_btn_retry">Retry Download</string>
+    <string name="update_dialog_btn_install_apk">Install APK</string>
+    <string name="update_dialog_btn_hide">Run in Background</string>
+    <string name="update_dialog_btn_cancel">Cancel</string>
+    <string name="update_dialog_btn_close">Close</string>
     <string name="update_dialog_btn_later">Later</string>
 
     <!-- Realtime Power Card -->
@@ -140,6 +156,23 @@
     <string name="settings_language_ms">Melayu</string>
     <string name="settings_language_en">English</string>
 
+    <!-- Settings: App Permissions Checker -->
+    <string name="settings_perm_title">App Permissions Check</string>
+    <string name="settings_perm_desc">Ensure all required permissions are granted for uninterrupted battery monitoring, app drain tracking, and in-app APK updates.</string>
+    <string name="settings_perm_badge_all_ok">%1$d/%2$d GRANTED</string>
+    <string name="settings_perm_badge_pending">%1$d/%2$d ACTION NEEDED</string>
+    <string name="settings_perm_status_granted">GRANTED</string>
+    <string name="settings_perm_btn_grant">Allow</string>
+    <string name="settings_perm_btn_recheck">Recheck All Permissions</string>
+    <string name="settings_perm_notif_title">Notifications</string>
+    <string name="settings_perm_notif_desc">Required to display real-time battery status and update download progress.</string>
+    <string name="settings_perm_usage_title">Usage Access</string>
+    <string name="settings_perm_usage_desc">Required to track screen and background battery usage per app.</string>
+    <string name="settings_perm_install_title">Install Unknown Apps</string>
+    <string name="settings_perm_install_desc">Required to install downloaded APK updates directly inside VoltPulse.</string>
+    <string name="settings_perm_battery_title">Ignore Battery Optimization</string>
+    <string name="settings_perm_battery_desc">Prevents Android from stopping background logging and screen-off APK downloads.</string>
+
     <string name="settings_shizuku_title">Shizuku Hybrid Mode</string>
     <string name="settings_shizuku_desc">Unlocks accurate dumpsys batterystats readings (CPU, Modem, GPS), battery kernel nodes, and one-tap app restriction without root.</string>
     <string name="settings_shizuku_badge_ready">ACTIVE &amp; GRANTED</string>
@@ -170,4 +203,7 @@
     <string name="settings_update_btn_check">Check for Updates on GitHub</string>
     <string name="settings_update_latest">You are already using the latest version (v%1$s).</string>
     <string name="settings_update_failed">Failed to check for updates: %1$s</string>
+    <string name="settings_btn_install_ready_apk">Install APK (v%1$s)</string>
+    <string name="settings_install_perm_needed">Please allow \'Install Unknown Apps\' for VoltPulse, then tap Install APK again.</string>
+    <string name="settings_apk_missing">Downloaded APK file not found. Please download the update again.</string>
 </resources>

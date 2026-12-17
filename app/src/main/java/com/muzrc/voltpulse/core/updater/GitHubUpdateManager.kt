@@ -1,18 +1,20 @@
 package com.muzrc.voltpulse.core.updater
 
-import android.app.DownloadManager
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
-import androidx.core.content.ContextCompat
+import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.muzrc.voltpulse.BuildConfig
 import com.muzrc.voltpulse.R
 import com.muzrc.voltpulse.core.locale.LocaleHelper
+import com.muzrc.voltpulse.service.ApkDownloadService
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -27,10 +29,49 @@ data class AppUpdateInfo(
     val isUpdateAvailable: Boolean
 )
 
+enum class DownloadStatus {
+    IDLE,
+    DOWNLOADING,
+    COMPLETED,
+    FAILED,
+    CANCELLED
+}
+
+data class ApkDownloadState(
+    val status: DownloadStatus = DownloadStatus.IDLE,
+    val version: String = "",
+    val bytesDownloaded: Long = 0L,
+    val totalBytes: Long = -1L,
+    val progressPercent: Int = 0,
+    val apkFilePath: String? = null,
+    val errorMessage: String? = null
+)
+
 object GitHubUpdateManager {
 
     private const val VERSION_JSON_URL =
         "https://raw.githubusercontent.com/MuzRC/VoltPulse/main/version.json"
+
+    private val _downloadState = MutableStateFlow(ApkDownloadState())
+    val downloadState: StateFlow<ApkDownloadState> = _downloadState.asStateFlow()
+
+    internal fun updateDownloadState(state: ApkDownloadState) {
+        _downloadState.value = state
+    }
+
+    fun resetDownloadState() {
+        if (_downloadState.value.status != DownloadStatus.DOWNLOADING) {
+            _downloadState.value = ApkDownloadState()
+        }
+    }
+
+    fun getApkDestinationFile(context: Context, version: String): File {
+        val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+        if (dir != null && !dir.exists()) {
+            dir.mkdirs()
+        }
+        return File(dir, "VoltPulse-v$version-signed.apk")
+    }
 
     suspend fun checkForUpdate(context: Context? = null): Result<AppUpdateInfo> = withContext(Dispatchers.IO) {
         try {
@@ -68,6 +109,16 @@ object GitHubUpdateManager {
 
             val hasUpdate = remoteVersionCode > BuildConfig.VERSION_CODE && downloadUrl.isNotBlank()
 
+            val currentDownload = _downloadState.value
+            if (currentDownload.status != DownloadStatus.DOWNLOADING) {
+                val keepCompleted = currentDownload.status == DownloadStatus.COMPLETED &&
+                    currentDownload.version == latestVersion &&
+                    currentDownload.apkFilePath?.let { File(it).exists() } == true
+                if (!keepCompleted) {
+                    _downloadState.value = ApkDownloadState()
+                }
+            }
+
             Result.success(
                 AppUpdateInfo(
                     latestVersion = latestVersion,
@@ -82,49 +133,79 @@ object GitHubUpdateManager {
         }
     }
 
-    fun downloadAndInstallApk(context: Context, updateInfo: AppUpdateInfo) {
-        val fileName = "VoltPulse-v${updateInfo.latestVersion}-signed.apk"
-        val destinationFile = File(
-            context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),
-            fileName
-        )
-        if (destinationFile.exists()) {
-            destinationFile.delete()
+    fun startInAppDownload(context: Context, updateInfo: AppUpdateInfo) {
+        val intent = Intent(context, ApkDownloadService::class.java).apply {
+            action = ApkDownloadService.ACTION_START_DOWNLOAD
+            putExtra(ApkDownloadService.EXTRA_DOWNLOAD_URL, updateInfo.downloadUrl)
+            putExtra(ApkDownloadService.EXTRA_VERSION, updateInfo.latestVersion)
         }
-
-        val request = DownloadManager.Request(Uri.parse(updateInfo.downloadUrl))
-            .setTitle(LocaleHelper.getString(context, R.string.updater_download_title, updateInfo.latestVersion))
-            .setDescription(LocaleHelper.getString(context, R.string.updater_download_desc))
-            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, fileName)
-            .setMimeType("application/vnd.android.package-archive")
-
-        val downloadManager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-        val downloadId = downloadManager.enqueue(request)
-
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(ctx: Context, intent: Intent) {
-                val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
-                if (id == downloadId) {
-                    try {
-                        ctx.unregisterReceiver(this)
-                    } catch (_: IllegalArgumentException) {
-                    }
-                    installApkFile(ctx, destinationFile)
-                }
-            }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.startForegroundService(intent)
+        } else {
+            context.startService(intent)
         }
-
-        ContextCompat.registerReceiver(
-            context.applicationContext,
-            receiver,
-            IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
-            ContextCompat.RECEIVER_EXPORTED
-        )
     }
 
-    private fun installApkFile(context: Context, apkFile: File) {
-        if (!apkFile.exists()) return
+    fun downloadAndInstallApk(context: Context, updateInfo: AppUpdateInfo) {
+        startInAppDownload(context, updateInfo)
+    }
+
+    fun cancelDownload(context: Context) {
+        val intent = Intent(context, ApkDownloadService::class.java).apply {
+            action = ApkDownloadService.ACTION_CANCEL_DOWNLOAD
+        }
+        try {
+            context.startService(intent)
+        } catch (_: Exception) {
+            _downloadState.value = _downloadState.value.copy(status = DownloadStatus.CANCELLED)
+        }
+    }
+
+    fun canRequestPackageInstalls(context: Context): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.packageManager.canRequestPackageInstalls()
+        } else {
+            true
+        }
+    }
+
+    fun openUnknownSourcesSettings(context: Context) {
+        try {
+            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:${context.packageName}")
+                )
+            } else {
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", context.packageName, null)
+                )
+            }.apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        } catch (_: Exception) {
+            try {
+                val fallback = Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", context.packageName, null)
+                ).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(fallback)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun installApkFile(context: Context, apkFile: File): Boolean {
+        if (!apkFile.exists()) return false
+        if (!canRequestPackageInstalls(context)) {
+            openUnknownSourcesSettings(context)
+            return false
+        }
+
         val apkUri = FileProvider.getUriForFile(
             context,
             "${BuildConfig.APPLICATION_ID}.fileprovider",
@@ -137,5 +218,6 @@ object GitHubUpdateManager {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(installIntent)
+        return true
     }
 }

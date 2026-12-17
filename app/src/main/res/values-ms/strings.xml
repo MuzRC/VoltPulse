@@ -28,14 +28,30 @@
     <string name="notif_channel_desc">Memaparkan arus elektrik, voltan, dan suhu bateri secara langsung.</string>
     <string name="notif_content_format">Suhu: %1$s°C | Voltan: %2$d mV | %3$s</string>
 
-    <!-- Kemas Kini -->
+    <!-- Kemas Kini & Muat Turun APK Dalam Aplikasi -->
     <string name="updater_http_error">Ralat pelayan GitHub: HTTP %1$d</string>
     <string name="updater_default_release_notes">Kemas kini baharu tersedia.</string>
     <string name="updater_download_title">Memuat turun VoltPulse v%1$s</string>
     <string name="updater_download_desc">Mengemas kini aplikasi pemantau bateri…</string>
+    <string name="updater_notif_channel_name">Muat Turun Kemas Kini Aplikasi</string>
+    <string name="updater_notif_channel_desc">Memaparkan kemajuan secara langsung semasa memuat turun APK VoltPulse di latar belakang.</string>
+    <string name="updater_progress_mb">%1$d%% • %2$s MB / %3$s MB</string>
+    <string name="updater_progress_unknown_mb">Dimuat turun %1$s MB…</string>
+    <string name="updater_notif_done_title">VoltPulse v%1$s Sedia Dipasang</string>
+    <string name="updater_notif_done_desc">Muat turun selesai. Buka VoltPulse dan tekan Pasang APK.</string>
+    <string name="updater_notif_failed_title">Muat Turun VoltPulse v%1$s Gagal</string>
     <string name="update_dialog_title">Kemas Kini VoltPulse v%1$s</string>
     <string name="update_dialog_body">Versi baharu (Build #%1$d) tersedia di GitHub.\n\nNota Keluaran:\n%2$s</string>
-    <string name="update_dialog_btn_download">Muat Turun &amp; Pasang</string>
+    <string name="update_dialog_screen_off_note">Muat turun terus berjalan di latar belakang walaupun skrin telefon dipadamkan.</string>
+    <string name="update_dialog_download_complete">Muat turun selesai! Tekan butang di bawah untuk memasang APK.</string>
+    <string name="update_dialog_download_failed">Muat turun gagal: %1$s</string>
+    <string name="update_dialog_download_cancelled">Muat turun dibatalkan.</string>
+    <string name="update_dialog_btn_download">Muat Turun Kemas Kini</string>
+    <string name="update_dialog_btn_retry">Cuba Muat Turun Semula</string>
+    <string name="update_dialog_btn_install_apk">Pasang APK</string>
+    <string name="update_dialog_btn_hide">Jalan di Latar Belakang</string>
+    <string name="update_dialog_btn_cancel">Batal</string>
+    <string name="update_dialog_btn_close">Tutup</string>
     <string name="update_dialog_btn_later">Nanti</string>
 
     <!-- Kad Kuasa Masa Nyata -->
@@ -140,6 +156,23 @@
     <string name="settings_language_ms">Melayu</string>
     <string name="settings_language_en">English</string>
 
+    <!-- Tetapan: Semakan Kebenaran Aplikasi -->
+    <string name="settings_perm_title">Semakan Kebenaran Aplikasi</string>
+    <string name="settings_perm_desc">Pastikan semua kebenaran penting aktif untuk pemantauan bateri berterusan, penjejakan aplikasi, dan muat turun kemas kini APK.</string>
+    <string name="settings_perm_badge_all_ok">%1$d/%2$d LENGKAP</string>
+    <string name="settings_perm_badge_pending">%1$d/%2$d PERLU TINDAKAN</string>
+    <string name="settings_perm_status_granted">DIBENARKAN</string>
+    <string name="settings_perm_btn_grant">Benarkan</string>
+    <string name="settings_perm_btn_recheck">Semak Semula Semua Kebenaran</string>
+    <string name="settings_perm_notif_title">Notifikasi</string>
+    <string name="settings_perm_notif_desc">Diperlukan untuk memaparkan status bateri masa nyata dan kemajuan muat turun.</string>
+    <string name="settings_perm_usage_title">Akses Penggunaan</string>
+    <string name="settings_perm_usage_desc">Diperlukan untuk mengesan penggunaan bateri skrin dan latar belakang setiap aplikasi.</string>
+    <string name="settings_perm_install_title">Pasang Aplikasi Sumber Luar</string>
+    <string name="settings_perm_install_desc">Diperlukan untuk memasang terus fail APK kemas kini dari dalam VoltPulse.</string>
+    <string name="settings_perm_battery_title">Abaikan Pengoptimuman Bateri</string>
+    <string name="settings_perm_battery_desc">Mengelakkan Android menghentikan rakaman latar belakang dan muat turun APK semasa skrin padam.</string>
+
     <string name="settings_shizuku_title">Mod Hibrid Shizuku</string>
     <string name="settings_shizuku_desc">Membuka bacaan tepat dumpsys batterystats (CPU, Modem, GPS), nod kernel bateri, dan sekatan aplikasi satu tekan tanpa root.</string>
     <string name="settings_shizuku_badge_ready">AKTIF &amp; DIBENARKAN</string>
@@ -170,4 +203,7 @@
     <string name="settings_update_btn_check">Semak Kemas Kini di GitHub</string>
     <string name="settings_update_latest">Anda sudah menggunakan versi terkini (v%1$s).</string>
     <string name="settings_update_failed">Gagal menyemak kemas kini: %1$s</string>
+    <string name="settings_btn_install_ready_apk">Pasang APK (v%1$s)</string>
+    <string name="settings_install_perm_needed">Sila benarkan \'Pasang Aplikasi Sumber Luar\' untuk VoltPulse, kemudian tekan Pasang APK semula.</string>
+    <string name="settings_apk_missing">Fail APK yang dimuat turun tidak ditemui. Sila muat turun kemas kini semula.</string>
 </resources>

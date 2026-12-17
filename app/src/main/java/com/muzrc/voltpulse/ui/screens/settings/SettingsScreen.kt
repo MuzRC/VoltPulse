@@ -1,5 +1,14 @@
 package com.muzrc.voltpulse.ui.screens.settings
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -17,6 +27,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -44,7 +56,9 @@ import com.muzrc.voltpulse.VoltPulseApp
 import com.muzrc.voltpulse.core.locale.AppLanguage
 import com.muzrc.voltpulse.core.locale.LocaleHelper
 import com.muzrc.voltpulse.core.shizuku.ShizukuStatus
+import com.muzrc.voltpulse.core.updater.DownloadStatus
 import com.muzrc.voltpulse.core.updater.GitHubUpdateManager
+import com.muzrc.voltpulse.core.usage.AppUsageTracker
 import com.muzrc.voltpulse.ui.components.UpdateDialog
 import com.muzrc.voltpulse.ui.theme.AmoledBlack
 import com.muzrc.voltpulse.ui.theme.ChargeGreen
@@ -55,6 +69,8 @@ import com.muzrc.voltpulse.ui.theme.ElectricCyan
 import com.muzrc.voltpulse.ui.theme.OverheatRed
 import com.muzrc.voltpulse.ui.theme.TextPrimary
 import com.muzrc.voltpulse.ui.theme.TextSecondary
+import java.io.File
+import java.util.Locale
 
 @Composable
 fun SettingsScreen(
@@ -63,17 +79,31 @@ fun SettingsScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val selectedLanguage by viewModel.selectedLanguage.collectAsState()
+    val permissionsState by viewModel.permissionsState.collectAsState()
     val designCapacity by viewModel.designCapacity.collectAsState()
     val shizukuStatus by viewModel.shizukuStatus.collectAsState()
     val kernelSummary by viewModel.kernelHardwareSummary.collectAsState()
     val statusMessage by viewModel.updateStatusMessage.collectAsState()
     val availableUpdate by viewModel.availableUpdate.collectAsState()
     val isChecking by viewModel.isCheckingUpdate.collectAsState()
+    val downloadState by viewModel.downloadState.collectAsState()
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        viewModel.refreshPermissionsStatus()
+        if (granted) {
+            (context.applicationContext as? VoltPulseApp)?.startMonitorServiceSafely()
+        } else {
+            openAppNotificationSettings(context)
+        }
+    }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 viewModel.refreshShizukuStatus()
+                viewModel.refreshPermissionsStatus()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -83,11 +113,11 @@ fun SettingsScreen(
     availableUpdate?.let { updateInfo ->
         UpdateDialog(
             updateInfo = updateInfo,
+            downloadState = downloadState,
             onDismiss = { viewModel.dismissUpdateDialog() },
-            onConfirmDownload = {
-                viewModel.dismissUpdateDialog()
-                GitHubUpdateManager.downloadAndInstallApk(context, updateInfo)
-            }
+            onConfirmDownload = { viewModel.startUpdateDownload(updateInfo) },
+            onCancelDownload = { viewModel.cancelUpdateDownload() },
+            onInstallApk = { viewModel.installDownloadedApk() }
         )
     }
 
@@ -178,6 +208,23 @@ fun SettingsScreen(
                     }
                 }
             }
+        }
+
+        item {
+            PermissionsCheckCard(
+                permissionsState = permissionsState,
+                onRequestNotification = {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        openAppNotificationSettings(context)
+                    }
+                },
+                onOpenUsageAccess = { AppUsageTracker.openUsageAccessSettings(context) },
+                onOpenInstallUnknown = { GitHubUpdateManager.openUnknownSourcesSettings(context) },
+                onOpenBatteryOptimization = { openBatteryOptimizationSettings(context) },
+                onRecheckAll = { viewModel.refreshPermissionsStatus() }
+            )
         }
 
         item {
@@ -339,11 +386,18 @@ fun SettingsScreen(
         }
 
         item {
+            val isDownloading = downloadState.status == DownloadStatus.DOWNLOADING
+            val isReadyToInstall = downloadState.status == DownloadStatus.COMPLETED &&
+                downloadState.apkFilePath?.let { File(it).exists() } == true
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
                 colors = CardDefaults.cardColors(containerColor = DarkSurface),
-                border = BorderStroke(1.dp, DarkOutline)
+                border = BorderStroke(
+                    1.dp,
+                    if (isReadyToInstall) ChargeGreen.copy(alpha = 0.45f) else DarkOutline
+                )
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
@@ -362,20 +416,104 @@ fun SettingsScreen(
                         color = TextSecondary
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    Button(
-                        onClick = { viewModel.checkForGitHubUpdate() },
-                        enabled = !isChecking,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = ElectricCyan,
-                            contentColor = AmoledBlack
-                        )
-                    ) {
+
+                    if (isDownloading) {
                         Text(
-                            text = if (isChecking) {
-                                stringResource(R.string.settings_update_checking)
-                            } else {
-                                stringResource(R.string.settings_update_btn_check)
-                            }
+                            text = stringResource(R.string.updater_download_title, downloadState.version),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = ElectricCyan,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        if (downloadState.totalBytes > 0L) {
+                            LinearProgressIndicator(
+                                progress = { (downloadState.progressPercent / 100f).coerceIn(0f, 1f) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp),
+                                color = ElectricCyan,
+                                trackColor = DarkOutline
+                            )
+                        } else {
+                            LinearProgressIndicator(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp),
+                                color = ElectricCyan,
+                                trackColor = DarkOutline
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        val mbDone = String.format(Locale.US, "%.1f", downloadState.bytesDownloaded / (1024f * 1024f))
+                        val progressLabel = if (downloadState.totalBytes > 0L) {
+                            val mbTotal = String.format(Locale.US, "%.1f", downloadState.totalBytes / (1024f * 1024f))
+                            stringResource(R.string.updater_progress_mb, downloadState.progressPercent, mbDone, mbTotal)
+                        } else {
+                            stringResource(R.string.updater_progress_unknown_mb, mbDone)
+                        }
+                        Text(
+                            text = progressLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextSecondary
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = { viewModel.cancelUpdateDownload() },
+                            border = BorderStroke(1.dp, OverheatRed)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.update_dialog_btn_cancel),
+                                color = OverheatRed
+                            )
+                        }
+                    } else {
+                        Button(
+                            onClick = { viewModel.checkForGitHubUpdate() },
+                            enabled = !isChecking,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ElectricCyan,
+                                contentColor = AmoledBlack
+                            )
+                        ) {
+                            Text(
+                                text = if (isChecking) {
+                                    stringResource(R.string.settings_update_checking)
+                                } else {
+                                    stringResource(R.string.settings_update_btn_check)
+                                }
+                            )
+                        }
+                    }
+
+                    if (isReadyToInstall) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Button(
+                            onClick = { viewModel.installDownloadedApk() },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ChargeGreen,
+                                contentColor = AmoledBlack
+                            )
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    R.string.settings_btn_install_ready_apk,
+                                    downloadState.version
+                                ),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    if (downloadState.status == DownloadStatus.FAILED && !downloadState.errorMessage.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(
+                                R.string.update_dialog_download_failed,
+                                downloadState.errorMessage.orEmpty()
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = OverheatRed
                         )
                     }
 
@@ -389,6 +527,221 @@ fun SettingsScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PermissionsCheckCard(
+    permissionsState: AppPermissionsState,
+    onRequestNotification: () -> Unit,
+    onOpenUsageAccess: () -> Unit,
+    onOpenInstallUnknown: () -> Unit,
+    onOpenBatteryOptimization: () -> Unit,
+    onRecheckAll: () -> Unit
+) {
+    val summaryColor = if (permissionsState.allGranted) ChargeGreen else DischargeAmber
+    val summaryText = if (permissionsState.allGranted) {
+        stringResource(
+            R.string.settings_perm_badge_all_ok,
+            permissionsState.grantedCount,
+            permissionsState.totalCount
+        )
+    } else {
+        stringResource(
+            R.string.settings_perm_badge_pending,
+            permissionsState.grantedCount,
+            permissionsState.totalCount
+        )
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = DarkSurface),
+        border = BorderStroke(
+            1.dp,
+            if (permissionsState.allGranted) ChargeGreen.copy(alpha = 0.45f) else DischargeAmber.copy(alpha = 0.45f)
+        )
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_perm_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = summaryColor.copy(alpha = 0.16f)
+                ) {
+                    Text(
+                        text = summaryText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = summaryColor,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.settings_perm_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider(color = DarkOutline)
+
+            PermissionItemRow(
+                title = stringResource(R.string.settings_perm_notif_title),
+                description = stringResource(R.string.settings_perm_notif_desc),
+                isGranted = permissionsState.notificationGranted,
+                onActionClick = onRequestNotification
+            )
+            HorizontalDivider(color = DarkOutline)
+
+            PermissionItemRow(
+                title = stringResource(R.string.settings_perm_usage_title),
+                description = stringResource(R.string.settings_perm_usage_desc),
+                isGranted = permissionsState.usageStatsGranted,
+                onActionClick = onOpenUsageAccess
+            )
+            HorizontalDivider(color = DarkOutline)
+
+            PermissionItemRow(
+                title = stringResource(R.string.settings_perm_install_title),
+                description = stringResource(R.string.settings_perm_install_desc),
+                isGranted = permissionsState.installUnknownAppsGranted,
+                onActionClick = onOpenInstallUnknown
+            )
+            HorizontalDivider(color = DarkOutline)
+
+            PermissionItemRow(
+                title = stringResource(R.string.settings_perm_battery_title),
+                description = stringResource(R.string.settings_perm_battery_desc),
+                isGranted = permissionsState.batteryOptimizationIgnored,
+                onActionClick = onOpenBatteryOptimization
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedButton(onClick = onRecheckAll) {
+                Text(
+                    text = stringResource(R.string.settings_perm_btn_recheck),
+                    color = ElectricCyan
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermissionItemRow(
+    title: String,
+    description: String,
+    isGranted: Boolean,
+    onActionClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextPrimary,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.labelSmall,
+                color = TextSecondary
+            )
+        }
+        Spacer(modifier = Modifier.width(10.dp))
+        if (isGranted) {
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = ChargeGreen.copy(alpha = 0.16f)
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_perm_status_granted),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChargeGreen,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+        } else {
+            Button(
+                onClick = onActionClick,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = DischargeAmber,
+                    contentColor = AmoledBlack
+                )
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_perm_btn_grant),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+private fun openAppNotificationSettings(context: Context) {
+    try {
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            }
+        } else {
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", context.packageName, null)
+            )
+        }.apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    } catch (_: Exception) {
+        AppUsageTracker.openAppInfoSettings(context, context.packageName)
+    }
+}
+
+@SuppressLint("BatteryLife")
+private fun openBatteryOptimizationSettings(context: Context) {
+    try {
+        val intent = Intent(
+            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+            Uri.parse("package:${context.packageName}")
+        ).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    } catch (_: Exception) {
+        try {
+            val fallback = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(fallback)
+        } catch (_: Exception) {
+            AppUsageTracker.openAppInfoSettings(context, context.packageName)
         }
     }
 }

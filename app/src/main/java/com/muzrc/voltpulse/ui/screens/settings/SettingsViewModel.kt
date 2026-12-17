@@ -1,6 +1,12 @@
 package com.muzrc.voltpulse.ui.screens.settings
 
+import android.Manifest
 import android.app.Application
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.PowerManager
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.muzrc.voltpulse.R
@@ -9,17 +15,41 @@ import com.muzrc.voltpulse.core.locale.LocaleHelper
 import com.muzrc.voltpulse.core.sensor.BatteryHealthCalculator
 import com.muzrc.voltpulse.core.shizuku.ShizukuBridge
 import com.muzrc.voltpulse.core.shizuku.ShizukuStatus
+import com.muzrc.voltpulse.core.updater.ApkDownloadState
 import com.muzrc.voltpulse.core.updater.AppUpdateInfo
 import com.muzrc.voltpulse.core.updater.GitHubUpdateManager
+import com.muzrc.voltpulse.core.usage.AppUsageTracker
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.io.File
+
+data class AppPermissionsState(
+    val notificationGranted: Boolean = true,
+    val usageStatsGranted: Boolean = false,
+    val installUnknownAppsGranted: Boolean = false,
+    val batteryOptimizationIgnored: Boolean = false
+) {
+    val grantedCount: Int
+        get() = listOf(
+            notificationGranted,
+            usageStatsGranted,
+            installUnknownAppsGranted,
+            batteryOptimizationIgnored
+        ).count { it }
+
+    val totalCount: Int get() = 4
+    val allGranted: Boolean get() = grantedCount == totalCount
+}
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _selectedLanguage = MutableStateFlow(LocaleHelper.getSavedLanguage(application))
     val selectedLanguage: StateFlow<AppLanguage> = _selectedLanguage.asStateFlow()
+
+    private val _permissionsState = MutableStateFlow(AppPermissionsState())
+    val permissionsState: StateFlow<AppPermissionsState> = _permissionsState.asStateFlow()
 
     private val _designCapacity = MutableStateFlow(
         BatteryHealthCalculator.getDesignCapacityMah(application).toInt().toString()
@@ -41,8 +71,34 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val _isCheckingUpdate = MutableStateFlow(false)
     val isCheckingUpdate: StateFlow<Boolean> = _isCheckingUpdate.asStateFlow()
 
+    val downloadState: StateFlow<ApkDownloadState> = GitHubUpdateManager.downloadState
+
     init {
         refreshShizukuStatus()
+        refreshPermissionsStatus()
+    }
+
+    fun refreshPermissionsStatus() {
+        val ctx = getApplication<Application>()
+        val notifGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                ctx,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+        val usageGranted = AppUsageTracker.hasUsageStatsPermission(ctx)
+        val installGranted = GitHubUpdateManager.canRequestPackageInstalls(ctx)
+        val pm = ctx.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val batteryIgnored = pm?.isIgnoringBatteryOptimizations(ctx.packageName) == true
+
+        _permissionsState.value = AppPermissionsState(
+            notificationGranted = notifGranted,
+            usageStatsGranted = usageGranted,
+            installUnknownAppsGranted = installGranted,
+            batteryOptimizationIgnored = batteryIgnored
+        )
     }
 
     fun updateLanguage(language: AppLanguage): Boolean {
@@ -136,6 +192,34 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     errorText
                 )
             }
+        }
+    }
+
+    fun startUpdateDownload(updateInfo: AppUpdateInfo) {
+        _updateStatusMessage.value = null
+        GitHubUpdateManager.startInAppDownload(getApplication(), updateInfo)
+    }
+
+    fun cancelUpdateDownload() {
+        GitHubUpdateManager.cancelDownload(getApplication())
+    }
+
+    fun installDownloadedApk() {
+        val ctx = getApplication<Application>()
+        val path = downloadState.value.apkFilePath
+        if (path.isNullOrBlank()) {
+            _updateStatusMessage.value = LocaleHelper.getString(ctx, R.string.settings_apk_missing)
+            return
+        }
+        val apkFile = File(path)
+        if (!apkFile.exists()) {
+            _updateStatusMessage.value = LocaleHelper.getString(ctx, R.string.settings_apk_missing)
+            GitHubUpdateManager.resetDownloadState()
+            return
+        }
+        val launched = GitHubUpdateManager.installApkFile(ctx, apkFile)
+        if (!launched) {
+            _updateStatusMessage.value = LocaleHelper.getString(ctx, R.string.settings_install_perm_needed)
         }
     }
 
