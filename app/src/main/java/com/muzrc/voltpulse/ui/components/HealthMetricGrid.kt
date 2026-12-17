@@ -16,7 +16,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.muzrc.voltpulse.R
 import com.muzrc.voltpulse.core.sensor.BatteryEstimates
 import com.muzrc.voltpulse.core.sensor.BatteryTelemetrySnapshot
 import com.muzrc.voltpulse.ui.theme.ChargeGreen
@@ -40,6 +42,11 @@ fun HealthMetricGrid(
         else -> OverheatRed
     }
 
+    val remainingMahFormatted = String.format(Locale.US, "%.0f", estimates.remainingCapacityMah)
+    val sotFormatted = formatHoursToHmRes(estimates.remainingSotHours)
+    val combinedFormatted = formatHoursToHmRes(estimates.remainingCombinedHours)
+    val standbyFormatted = formatHoursToHmRes(estimates.remainingStandbyHours)
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -50,7 +57,7 @@ fun HealthMetricGrid(
         ) {
             MetricBox(
                 modifier = Modifier.weight(1f),
-                title = "KESIHATAN BATERI",
+                title = stringResource(R.string.metric_battery_health),
                 primaryValue = String.format(Locale.US, "%.1f%%", estimates.healthPercentage),
                 subtitle = String.format(
                     Locale.US,
@@ -62,11 +69,11 @@ fun HealthMetricGrid(
             )
             MetricBox(
                 modifier = Modifier.weight(1f),
-                title = "RINTANGAN DALAMAN",
+                title = stringResource(R.string.metric_internal_resistance),
                 primaryValue = estimates.internalResistanceMohm?.let {
                     String.format(Locale.US, "%.0f mΩ", it)
-                } ?: "Menunggu Beban",
-                subtitle = "Baki: ${String.format(Locale.US, "%.0f mAh", estimates.remainingCapacityMah)}",
+                } ?: stringResource(R.string.metric_waiting_load),
+                subtitle = stringResource(R.string.metric_remaining_mah, remainingMahFormatted),
                 accentColor = ElectricCyan
             )
         }
@@ -77,16 +84,16 @@ fun HealthMetricGrid(
         ) {
             MetricBox(
                 modifier = Modifier.weight(1f),
-                title = "ANGGARAN SKRIN AKTIF",
-                primaryValue = formatHoursToHm(estimates.remainingSotHours),
-                subtitle = "Baki Screen-On Time",
+                title = stringResource(R.string.metric_est_sot),
+                primaryValue = sotFormatted,
+                subtitle = stringResource(R.string.metric_est_sot_sub),
                 accentColor = DischargeAmber
             )
             MetricBox(
                 modifier = Modifier.weight(1f),
-                title = "ANGGARAN GABUNGAN",
-                primaryValue = formatHoursToHm(estimates.remainingCombinedHours),
-                subtitle = "Standby: ${formatHoursToHm(estimates.remainingStandbyHours)}",
+                title = stringResource(R.string.metric_est_combined),
+                primaryValue = combinedFormatted,
+                subtitle = stringResource(R.string.metric_standby_sub, standbyFormatted),
                 accentColor = ChargeGreen
             )
         }
@@ -104,13 +111,17 @@ fun HealthMetricGrid(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Teknologi: ${snapshot.technology} • Status: ${snapshot.healthStatus}",
+                    text = stringResource(
+                        R.string.metric_tech_status,
+                        snapshot.technology,
+                        snapshot.healthStatus
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary
                 )
                 if (snapshot.cycleCount >= 0) {
                     Text(
-                        text = "Kitaran: ${snapshot.cycleCount}",
+                        text = stringResource(R.string.metric_cycles, snapshot.cycleCount),
                         style = MaterialTheme.typography.bodyMedium,
                         color = ElectricCyan
                     )
@@ -156,10 +167,20 @@ private fun MetricBox(
     }
 }
 
+@Composable
+private fun formatHoursToHmRes(hoursFloat: Float): String {
+    if (hoursFloat.isNaN() || hoursFloat.isInfinite() || hoursFloat <= 0f) return "--"
+    val totalMinutes = (hoursFloat * 60f).toInt().coerceAtMost(999 * 60)
+    val h = totalMinutes / 60
+    val m = totalMinutes % 60
+    return stringResource(R.string.time_format_hm, h, m)
+}
+
 fun formatHoursToHm(hoursFloat: Float): String {
     if (hoursFloat.isNaN() || hoursFloat.isInfinite() || hoursFloat <= 0f) return "--"
     val totalMinutes = (hoursFloat * 60f).toInt().coerceAtMost(999 * 60)
     val h = totalMinutes / 60
     val m = totalMinutes % 60
-    return "${h}j ${m}m"
+    val isMalay = Locale.getDefault().language.equals("ms", ignoreCase = true)
+    return if (isMalay) "${h}j ${m}m" else "${h}h ${m}m"
 }

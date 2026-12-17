@@ -2,6 +2,59 @@
 <resources>
     <string name="app_name">VoltPulse</string>
     <string name="common_unknown_error">Unknown error</string>
+    <string name="time_format_hm">%1$dh %2$dm</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_history">History</string>
+    <string name="nav_apps">Apps</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Foreground Notification -->
+    <string name="notif_channel_name">Real-time Battery Monitoring</string>
+    <string name="notif_channel_desc">Displays live battery current, voltage, and temperature.</string>
+    <string name="notif_content_format">Temp: %1$s°C | Voltage: %2$d mV | %3$s</string>
+
+    <!-- Updater -->
+    <string name="updater_http_error">GitHub server error: HTTP %1$d</string>
+    <string name="updater_default_release_notes">New update available.</string>
+    <string name="updater_download_title">Downloading VoltPulse v%1$s</string>
+    <string name="updater_download_desc">Updating battery monitor app…</string>
+    <string name="update_dialog_title">VoltPulse Update v%1$s</string>
+    <string name="update_dialog_body">A new version (Build #%1$d) is available on GitHub.
+
+Release Notes:
+%2$s</string>
+    <string name="update_dialog_btn_download">Download &amp; Install</string>
+    <string name="update_dialog_btn_later">Later</string>
+
+    <!-- Realtime Power Card -->
+    <string name="power_card_title">REAL-TIME TELEMETRY</string>
+    <string name="power_card_charging">CHARGING (%1$s)</string>
+    <string name="power_card_discharging">ACTIVE DISCHARGE</string>
+    <string name="power_card_power">POWER</string>
+    <string name="power_card_voltage">VOLTAGE</string>
+    <string name="power_card_temp">CELL TEMP</string>
+    <string name="power_card_avg_ma">AVG mA</string>
+
+    <!-- Health Metric Grid -->
+    <string name="metric_battery_health">BATTERY HEALTH</string>
+    <string name="metric_internal_resistance">INTERNAL RESISTANCE</string>
+    <string name="metric_waiting_load">Awaiting Load</string>
+    <string name="metric_remaining_mah">Remaining: %1$s mAh</string>
+    <string name="metric_est_sot">EST. SCREEN-ON TIME</string>
+    <string name="metric_est_sot_sub">Remaining Screen-On Time</string>
+    <string name="metric_est_combined">EST. COMBINED USE</string>
+    <string name="metric_standby_sub">Standby: %1$s</string>
+    <string name="metric_tech_status">Tech: %1$s • Status: %2$s</string>
+    <string name="metric_cycles">Cycles: %1$d</string>
+
+    <!-- Telemetry Chart Canvas -->
+    <string name="chart_title">BATTERY LEVEL &amp; TEMP CURVE (24H)</string>
+    <string name="chart_points_count">%1$d pts</string>
+    <string name="chart_collecting_data">Collecting historical data points. The chart will draw automatically once enough logs are available.</string>
+    <string name="chart_legend_battery" formatted="false">● Battery Level (%)</string>
+    <string name="chart_legend_temp">● Temp (%1$s°C – %2$s°C)</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings &amp; Updates</string>

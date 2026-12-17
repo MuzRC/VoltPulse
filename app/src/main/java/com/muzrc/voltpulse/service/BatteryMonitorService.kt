@@ -14,6 +14,8 @@ import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import com.muzrc.voltpulse.MainActivity
+import com.muzrc.voltpulse.R
+import com.muzrc.voltpulse.core.locale.LocaleHelper
 import com.muzrc.voltpulse.core.sensor.BatteryHealthCalculator
 import com.muzrc.voltpulse.core.sensor.BatteryTelemetryManager
 import com.muzrc.voltpulse.core.sensor.BatteryTelemetrySnapshot
@@ -68,6 +70,10 @@ class BatteryMonitorService : Service() {
         }
     }
 
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(LocaleHelper.wrapContext(base))
+    }
+
     override fun onCreate() {
         super.onCreate()
         telemetryManager = BatteryTelemetryManager(this)
@@ -89,6 +95,10 @@ class BatteryMonitorService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        createNotificationChannel()
+        if (::telemetryManager.isInitialized) {
+            updateForegroundNotification(telemetryManager.readCurrentSnapshot())
+        }
         return START_STICKY
     }
 
@@ -260,10 +270,10 @@ class BatteryMonitorService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Pemantauan Bateri Masa Nyata",
+                LocaleHelper.getString(this, R.string.notif_channel_name),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Memaparkan arus elektrik, voltan, dan suhu bateri secara langsung."
+                description = LocaleHelper.getString(this, R.string.notif_channel_desc)
                 setShowBadge(false)
             }
             val manager = getSystemService(NotificationManager::class.java)
@@ -296,10 +306,11 @@ class BatteryMonitorService : Service() {
             snapshot.currentNowMa,
             snapshot.powerWatts
         )
-        val content = String.format(
-            Locale.US,
-            "Suhu: %.1f°C | Voltan: %d mV | %s",
-            snapshot.temperatureC,
+        val tempText = String.format(Locale.US, "%.1f", snapshot.temperatureC)
+        val content = LocaleHelper.getString(
+            this,
+            R.string.notif_content_format,
+            tempText,
             snapshot.voltageMv,
             snapshot.chargeSource
         )

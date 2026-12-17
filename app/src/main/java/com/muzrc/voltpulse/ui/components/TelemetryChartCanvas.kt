@@ -22,7 +22,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.muzrc.voltpulse.R
 import com.muzrc.voltpulse.data.local.entity.BatteryLogEntity
 import com.muzrc.voltpulse.ui.theme.DarkOutline
 import com.muzrc.voltpulse.ui.theme.DarkSurface
@@ -48,12 +50,12 @@ fun TelemetryChartCanvas(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "LENGKUNG PERATUS BATERI & SUHU (24 JAM)",
+                    text = stringResource(R.string.chart_title),
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary
                 )
                 Text(
-                    text = "${logs.size} titik",
+                    text = stringResource(R.string.chart_points_count, logs.size),
                     style = MaterialTheme.typography.labelSmall,
                     color = ElectricCyan
                 )
@@ -63,7 +65,7 @@ fun TelemetryChartCanvas(
 
             if (logs.size < 2) {
                 Text(
-                    text = "Mengumpul titik data sejarah. Graf akan terlukis secara automatik apabila log mencukupi.",
+                    text = stringResource(R.string.chart_collecting_data),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
                     modifier = Modifier.padding(vertical = 24.dp)
@@ -147,24 +149,19 @@ fun TelemetryChartCanvas(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                val minTemp = logs.minOf { it.temperatureC }
-                val maxTemp = logs.maxOf { it.temperatureC }
+                val minTemp = String.format(Locale.US, "%.1f", logs.minOf { it.temperatureC })
+                val maxTemp = String.format(Locale.US, "%.1f", logs.maxOf { it.temperatureC })
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "● Peratus Bateri (%)",
+                        text = stringResource(R.string.chart_legend_battery),
                         style = MaterialTheme.typography.labelSmall,
                         color = ElectricCyan
                     )
                     Text(
-                        text = String.format(
-                            Locale.US,
-                            "● Suhu (%.1f°C – %.1f°C)",
-                            minTemp,
-                            maxTemp
-                        ),
+                        text = stringResource(R.string.chart_legend_temp, minTemp, maxTemp),
                         style = MaterialTheme.typography.labelSmall,
                         color = OverheatRed
                     )

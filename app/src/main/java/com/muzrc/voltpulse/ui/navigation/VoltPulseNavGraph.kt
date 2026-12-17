@@ -1,5 +1,6 @@
 package com.muzrc.voltpulse.ui.navigation
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -21,6 +22,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import com.muzrc.voltpulse.R
 import com.muzrc.voltpulse.ui.screens.apps.AppUsageScreen
 import com.muzrc.voltpulse.ui.screens.dashboard.DashboardScreen
 import com.muzrc.voltpulse.ui.screens.history.HistoryScreen
@@ -31,7 +34,7 @@ import com.muzrc.voltpulse.ui.theme.ElectricCyan
 import com.muzrc.voltpulse.ui.theme.TextSecondary
 
 private data class NavTab(
-    val title: String,
+    @StringRes val titleRes: Int,
     val icon: ImageVector
 )
 
@@ -40,10 +43,10 @@ fun VoltPulseMainScaffold() {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
 
     val tabs = listOf(
-        NavTab("Dashboard", Icons.Outlined.BatteryChargingFull),
-        NavTab("Sejarah", Icons.Outlined.History),
-        NavTab("Aplikasi", Icons.Outlined.Apps),
-        NavTab("Tetapan", Icons.Outlined.Settings)
+        NavTab(R.string.nav_dashboard, Icons.Outlined.BatteryChargingFull),
+        NavTab(R.string.nav_history, Icons.Outlined.History),
+        NavTab(R.string.nav_apps, Icons.Outlined.Apps),
+        NavTab(R.string.nav_settings, Icons.Outlined.Settings)
     )
 
     Scaffold(
@@ -51,11 +54,12 @@ fun VoltPulseMainScaffold() {
         bottomBar = {
             NavigationBar(containerColor = DarkSurface) {
                 tabs.forEachIndexed { index, tab ->
+                    val label = stringResource(tab.titleRes)
                     NavigationBarItem(
                         selected = selectedTab == index,
                         onClick = { selectedTab = index },
-                        icon = { Icon(imageVector = tab.icon, contentDescription = tab.title) },
-                        label = { Text(tab.title) },
+                        icon = { Icon(imageVector = tab.icon, contentDescription = label) },
+                        label = { Text(label) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = ElectricCyan,
                             selectedTextColor = ElectricCyan,

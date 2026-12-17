@@ -7,6 +7,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.muzrc.voltpulse.R
 import com.muzrc.voltpulse.core.updater.AppUpdateInfo
 import com.muzrc.voltpulse.ui.theme.AmoledBlack
 import com.muzrc.voltpulse.ui.theme.DarkSurfaceVariant
@@ -25,14 +27,18 @@ fun UpdateDialog(
         containerColor = DarkSurfaceVariant,
         title = {
             Text(
-                text = "Kemaskini VoltPulse v${updateInfo.latestVersion}",
+                text = stringResource(R.string.update_dialog_title, updateInfo.latestVersion),
                 style = MaterialTheme.typography.headlineSmall,
                 color = ElectricCyan
             )
         },
         text = {
             Text(
-                text = "Versi baharu (Build #${updateInfo.versionCode}) tersedia di GitHub.\n\nNota Keluaran:\n${updateInfo.releaseNotes}",
+                text = stringResource(
+                    R.string.update_dialog_body,
+                    updateInfo.versionCode,
+                    updateInfo.releaseNotes
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextPrimary
             )
@@ -45,12 +51,12 @@ fun UpdateDialog(
                     contentColor = AmoledBlack
                 )
             ) {
-                Text("Muat Turun & Pasang")
+                Text(stringResource(R.string.update_dialog_btn_download))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Nanti", color = TextSecondary)
+                Text(stringResource(R.string.update_dialog_btn_later), color = TextSecondary)
             }
         }
     )

@@ -2,6 +2,59 @@
 <resources>
     <string name="app_name">VoltPulse</string>
     <string name="common_unknown_error">Ralat tidak diketahui</string>
+    <string name="time_format_hm">%1$dj %2$dm</string>
+
+    <!-- Navigasi -->
+    <string name="nav_dashboard">Utama</string>
+    <string name="nav_history">Sejarah</string>
+    <string name="nav_apps">Aplikasi</string>
+    <string name="nav_settings">Tetapan</string>
+
+    <!-- Notifikasi Latar Belakang -->
+    <string name="notif_channel_name">Pemantauan Bateri Masa Nyata</string>
+    <string name="notif_channel_desc">Memaparkan arus elektrik, voltan, dan suhu bateri secara langsung.</string>
+    <string name="notif_content_format">Suhu: %1$s°C | Voltan: %2$d mV | %3$s</string>
+
+    <!-- Kemas Kini -->
+    <string name="updater_http_error">Ralat pelayan GitHub: HTTP %1$d</string>
+    <string name="updater_default_release_notes">Kemas kini baharu tersedia.</string>
+    <string name="updater_download_title">Memuat turun VoltPulse v%1$s</string>
+    <string name="updater_download_desc">Mengemas kini aplikasi pemantau bateri…</string>
+    <string name="update_dialog_title">Kemas Kini VoltPulse v%1$s</string>
+    <string name="update_dialog_body">Versi baharu (Build #%1$d) tersedia di GitHub.
+
+Nota Keluaran:
+%2$s</string>
+    <string name="update_dialog_btn_download">Muat Turun &amp; Pasang</string>
+    <string name="update_dialog_btn_later">Nanti</string>
+
+    <!-- Kad Kuasa Masa Nyata -->
+    <string name="power_card_title">TELEMETRI MASA NYATA</string>
+    <string name="power_card_charging">MENGECAS (%1$s)</string>
+    <string name="power_card_discharging">NYAHCAS AKTIF</string>
+    <string name="power_card_power">KUASA</string>
+    <string name="power_card_voltage">VOLTAN</string>
+    <string name="power_card_temp">SUHU SEL</string>
+    <string name="power_card_avg_ma">PURATA mA</string>
+
+    <!-- Grid Metrik Kesihatan -->
+    <string name="metric_battery_health">KESIHATAN BATERI</string>
+    <string name="metric_internal_resistance">RINTANGAN DALAMAN</string>
+    <string name="metric_waiting_load">Menunggu Beban</string>
+    <string name="metric_remaining_mah">Baki: %1$s mAh</string>
+    <string name="metric_est_sot">ANGGARAN SKRIN AKTIF</string>
+    <string name="metric_est_sot_sub">Baki Masa Skrin Aktif</string>
+    <string name="metric_est_combined">ANGGARAN GABUNGAN</string>
+    <string name="metric_standby_sub">Mod Sedia: %1$s</string>
+    <string name="metric_tech_status">Teknologi: %1$s • Status: %2$s</string>
+    <string name="metric_cycles">Kitaran: %1$d</string>
+
+    <!-- Graf Telemetri -->
+    <string name="chart_title">LENGKUNG PERATUS BATERI &amp; SUHU (24 JAM)</string>
+    <string name="chart_points_count">%1$d titik</string>
+    <string name="chart_collecting_data">Mengumpul titik data sejarah. Graf akan terlukis secara automatik apabila log mencukupi.</string>
+    <string name="chart_legend_battery" formatted="false">● Peratus Bateri (%)</string>
+    <string name="chart_legend_temp">● Suhu (%1$s°C – %2$s°C)</string>
 
     <!-- Skrin Tetapan -->
     <string name="settings_title">Tetapan &amp; Kemas Kini</string>

@@ -19,8 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.muzrc.voltpulse.R
 import com.muzrc.voltpulse.core.sensor.BatteryTelemetrySnapshot
 import com.muzrc.voltpulse.ui.theme.ChargeGreen
 import com.muzrc.voltpulse.ui.theme.DarkOutline
@@ -58,7 +60,7 @@ fun RealtimePowerCard(
             ) {
                 Column {
                     Text(
-                        text = "TELEMETRI MASA NYATA",
+                        text = stringResource(R.string.power_card_title),
                         style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary
                     )
@@ -80,7 +82,11 @@ fun RealtimePowerCard(
                         horizontalAlignment = Alignment.End
                     ) {
                         Text(
-                            text = if (snapshot.isCharging) "MENGECAS (${snapshot.chargeSource})" else "NYAHCAS AKTIF",
+                            text = if (snapshot.isCharging) {
+                                stringResource(R.string.power_card_charging, snapshot.chargeSource)
+                            } else {
+                                stringResource(R.string.power_card_discharging)
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = accentColor,
                             fontWeight = FontWeight.Bold
@@ -104,22 +110,22 @@ fun RealtimePowerCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 TelemetrySubItem(
-                    label = "KUASA",
+                    label = stringResource(R.string.power_card_power),
                     value = String.format(Locale.US, "%.2f W", snapshot.powerWatts),
                     valueColor = ElectricCyan
                 )
                 TelemetrySubItem(
-                    label = "VOLTAN",
+                    label = stringResource(R.string.power_card_voltage),
                     value = "${snapshot.voltageMv} mV",
                     valueColor = MaterialTheme.colorScheme.onSurface
                 )
                 TelemetrySubItem(
-                    label = "SUHU SEL",
+                    label = stringResource(R.string.power_card_temp),
                     value = String.format(Locale.US, "%.1f °C", snapshot.temperatureC),
                     valueColor = if (snapshot.temperatureC >= 40f) OverheatRed else ChargeGreen
                 )
                 TelemetrySubItem(
-                    label = "PURATA mA",
+                    label = stringResource(R.string.power_card_avg_ma),
                     value = String.format(Locale.US, "%.0f mA", snapshot.currentAverageMa),
                     valueColor = TextSecondary
                 )

@@ -116,10 +116,10 @@ REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
 ### 1. SUDAH DILAKSANAKAN
 - Penyediaan fail PANDUAN_HANDOFF_AI.txt dan pemetaan struktur fail projek.
 - Fasa 1 Dwibahasa (BM & EN): Penambahan LocaleHelper.kt, sumber bahasa values/strings.xml (EN) dan values-ms/strings.xml (BM), integrasi attachBaseContext pada VoltPulseApp.kt dan MainActivity.kt, serta kad pilihan bahasa (Sistem / Melayu / English) dan migrasi penuh teks pada SettingsScreen.kt dan SettingsViewModel.kt.
+- Fasa 2 Dwibahasa (BM & EN): Migrasi penuh teks dwibahasa bagi VoltPulseNavGraph.kt, HealthMetricGrid.kt, RealtimePowerCard.kt, TelemetryChartCanvas.kt, UpdateDialog.kt, BatteryMonitorService.kt (termasuk kemas kini notifikasi & saluran serta-merta), GitHubUpdateManager.kt, serta sambungan konteks bahasa pada SettingsViewModel.kt dan penambahan sumber teks dalam values/strings.xml & values-ms/strings.xml.
 
 ### 2. SEDANG DILAKSANAKAN
-- Menunggu fail daripada pengguna untuk semakan Fasa 2 (navigasi, komponen UI, servis latar belakang, dan pengurus kemas kini).
+- Menunggu fail daripada pengguna untuk semakan Fasa 3 (skrin utama Dashboard, History, AppUsage beserta ViewModel dan modul teras sensor/shizuku/usage).
 
 ### 3. DALAM PERANCANGAN
-- Fasa 2 Dwibahasa: Migrasi teks navigasi (VoltPulseNavGraph.kt), komponen UI (HealthMetricGrid.kt, RealtimePowerCard.kt, TelemetryChartCanvas.kt, UpdateDialog.kt), servis pemantauan (BatteryMonitorService.kt), dan pengurus kemas kini (GitHubUpdateManager.kt).
-- Fasa 3 Dwibahasa: Migrasi teks skrin utama (DashboardScreen.kt, DashboardViewModel.kt, HistoryScreen.kt, HistoryViewModel.kt, AppUsageScreen.kt, AppUsageViewModel.kt) serta semakan akhir teks pada modul sensor/shizuku/usage jika berkenaan.
+- Fasa 3 Dwibahasa (Penutup): Migrasi teks skrin DashboardScreen.kt, DashboardViewModel.kt, HistoryScreen.kt, HistoryViewModel.kt, AppUsageScreen.kt, AppUsageViewModel.kt, serta penyelarasan label status bateri pada modul sensor/shizuku/usage (BatteryTelemetryManager.kt, BatteryHealthCalculator.kt, ShizukuBridge.kt, AppUsageTracker.kt).

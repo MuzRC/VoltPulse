@@ -10,6 +10,8 @@ import android.os.Environment
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.muzrc.voltpulse.BuildConfig
+import com.muzrc.voltpulse.R
+import com.muzrc.voltpulse.core.locale.LocaleHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -30,7 +32,7 @@ object GitHubUpdateManager {
     private const val VERSION_JSON_URL =
         "https://raw.githubusercontent.com/MuzRC/VoltPulse/main/version.json"
 
-    suspend fun checkForUpdate(): Result<AppUpdateInfo> = withContext(Dispatchers.IO) {
+    suspend fun checkForUpdate(context: Context? = null): Result<AppUpdateInfo> = withContext(Dispatchers.IO) {
         try {
             val url = URL("$VERSION_JSON_URL?t=${System.currentTimeMillis()}")
             val connection = (url.openConnection() as HttpURLConnection).apply {
@@ -42,7 +44,12 @@ object GitHubUpdateManager {
 
             val responseCode = connection.responseCode
             if (responseCode != HttpURLConnection.HTTP_OK) {
-                return@withContext Result.failure(Exception("Ralat pelayan GitHub: HTTP $responseCode"))
+                val errMsg = if (context != null) {
+                    LocaleHelper.getString(context, R.string.updater_http_error, responseCode)
+                } else {
+                    "GitHub server error: HTTP $responseCode"
+                }
+                return@withContext Result.failure(Exception(errMsg))
             }
 
             val jsonText = connection.inputStream.bufferedReader().use { it.readText() }
@@ -51,7 +58,12 @@ object GitHubUpdateManager {
             val json = JSONObject(jsonText)
             val latestVersion = json.optString("latestVersion", BuildConfig.VERSION_NAME)
             val remoteVersionCode = json.optInt("versionCode", BuildConfig.VERSION_CODE)
-            val releaseNotes = json.optString("releaseNotes", "Kemaskini baharu tersedia.")
+            val defaultNotes = if (context != null) {
+                LocaleHelper.getString(context, R.string.updater_default_release_notes)
+            } else {
+                "New update available."
+            }
+            val releaseNotes = json.optString("releaseNotes", defaultNotes).ifBlank { defaultNotes }
             val downloadUrl = json.optString("downloadUrl", "")
 
             val hasUpdate = remoteVersionCode > BuildConfig.VERSION_CODE && downloadUrl.isNotBlank()
@@ -81,8 +93,8 @@ object GitHubUpdateManager {
         }
 
         val request = DownloadManager.Request(Uri.parse(updateInfo.downloadUrl))
-            .setTitle("Memuat turun VoltPulse v${updateInfo.latestVersion}")
-            .setDescription("Kemaskini aplikasi pemantau bateri...")
+            .setTitle(LocaleHelper.getString(context, R.string.updater_download_title, updateInfo.latestVersion))
+            .setDescription(LocaleHelper.getString(context, R.string.updater_download_desc))
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, fileName)
             .setMimeType("application/vnd.android.package-archive")

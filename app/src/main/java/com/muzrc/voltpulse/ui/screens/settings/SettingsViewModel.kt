@@ -115,7 +115,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             _isCheckingUpdate.value = true
             _updateStatusMessage.value = null
-            val result = GitHubUpdateManager.checkForUpdate()
+            val result = GitHubUpdateManager.checkForUpdate(ctx)
             _isCheckingUpdate.value = false
 
             result.onSuccess { info ->
