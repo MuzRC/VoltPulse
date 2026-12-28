@@ -1,6 +1,6 @@
 {
-  "latestVersion": "1.0.30",
-  "versionCode": 30,
-  "releaseNotes": "Fasa B: Tambah SystemPowerController & integrasi BatteryMonitorService",
-  "downloadUrl": "https://github.com/MuzRC/VoltPulse/releases/download/v1.0.30/VoltPulse-v1.0.30-signed.apk"
+  "latestVersion": "1.0.32",
+  "versionCode": 32,
+  "releaseNotes": "Fasa C: UI Penjimatan Kuasa Automatik, kebenaran ke-5, dwibahasa & auto-run workflow",
+  "downloadUrl": "https://github.com/MuzRC/VoltPulse/releases/download/v1.0.32/VoltPulse-v1.0.32-signed.apk"
 }
