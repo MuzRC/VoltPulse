@@ -158,11 +158,14 @@
 
     <!-- Tetapan: Semakan Kebenaran Aplikasi -->
     <string name="settings_perm_title">Semakan Kebenaran Aplikasi</string>
-    <string name="settings_perm_desc">Pastikan semua kebenaran penting aktif untuk pemantauan bateri berterusan, penjejakan aplikasi, dan muat turun kemas kini APK.</string>
+    <string name="settings_perm_desc">Pastikan semua kebenaran penting aktif untuk pemantauan bateri berterusan, penjejakan aplikasi, penjimatan kuasa automatik, dan muat turun kemas kini APK.</string>
     <string name="settings_perm_badge_all_ok">%1$d/%2$d LENGKAP</string>
     <string name="settings_perm_badge_pending">%1$d/%2$d PERLU TINDAKAN</string>
     <string name="settings_perm_status_granted">DIBENARKAN</string>
     <string name="settings_perm_btn_grant">Benarkan</string>
+    <string name="settings_perm_btn_granting">Memproses…</string>
+    <string name="settings_perm_btn_grant_shizuku">Shizuku</string>
+    <string name="settings_perm_btn_copy_adb">Salin ADB</string>
     <string name="settings_perm_btn_recheck">Semak Semula Semua Kebenaran</string>
     <string name="settings_perm_notif_title">Notifikasi</string>
     <string name="settings_perm_notif_desc">Diperlukan untuk memaparkan status bateri masa nyata dan kemajuan muat turun.</string>
@@ -172,6 +175,11 @@
     <string name="settings_perm_install_desc">Diperlukan untuk memasang terus fail APK kemas kini dari dalam VoltPulse.</string>
     <string name="settings_perm_battery_title">Abaikan Pengoptimuman Bateri</string>
     <string name="settings_perm_battery_desc">Mengelakkan Android menghentikan rakaman latar belakang dan muat turun APK semasa skrin padam.</string>
+    <string name="settings_perm_write_secure_title">Tetapan Sistem Selamat (WRITE_SECURE_SETTINGS)</string>
+    <string name="settings_perm_write_secure_desc">Membolehkan kawalan Penjimat Bateri sistem secara automatik walaupun Shizuku berhenti atau selepas restart. Benarkan melalui Shizuku atau ADB.</string>
+    <string name="settings_perm_write_secure_grant_success">WRITE_SECURE_SETTINGS berjaya dibenarkan melalui Shizuku.</string>
+    <string name="settings_perm_write_secure_grant_fail">Gagal memberi kebenaran melalui Shizuku. Pastikan servis Shizuku aktif atau jalankan arahan ADB.</string>
+    <string name="settings_perm_write_secure_adb_copied">Arahan ADB disalin. Jalankan di Termux (rish) atau PC ADB, kemudian tekan Semak Semula.</string>
 
     <string name="settings_shizuku_title">Mod Hibrid Shizuku</string>
     <string name="settings_shizuku_desc">Membuka bacaan tepat dumpsys batterystats (CPU, Modem, GPS), nod kernel bateri, dan sekatan aplikasi satu tekan tanpa root.</string>
@@ -185,6 +193,32 @@
     <string name="settings_kernel_charge_full">Kapasiti Penuh CIP: %1$d mAh</string>
     <string name="settings_kernel_design_cap">Reka Bentuk Kilang: %1$d mAh</string>
     <string name="settings_kernel_cycle_count">Kitaran Cas: %1$d</string>
+
+    <!-- Tetapan: Penjimatan Kuasa Sistem Automatik -->
+    <string name="settings_autopower_title">Penjimatan Kuasa Sistem Automatik</string>
+    <string name="settings_autopower_desc">Mengaktifkan Penjimat Bateri Android secara automatik semasa terlalu panas atau bateri rendah menggunakan WRITE_SECURE_SETTINGS—walaupun Shizuku berhenti.</string>
+    <string name="settings_autopower_badge_no_perm">PERLU KEBENARAN</string>
+    <string name="settings_autopower_badge_off">DIMATIKAN</string>
+    <string name="settings_autopower_badge_active">AKTIF SEKARANG</string>
+    <string name="settings_autopower_badge_standby">SEDIA MEMANTAU</string>
+    <string name="settings_autopower_perm_hint">Benarkan Tetapan Sistem Selamat dalam kad kebenaran di atas untuk mengaktifkan kawalan automatik.</string>
+    <string name="settings_autopower_perm_needed">Kebenaran WRITE_SECURE_SETTINGS diperlukan sebelum mengaktifkan automasi.</string>
+    <string name="settings_autopower_master_title">Aktifkan Penjimatan Kuasa Automatik</string>
+    <string name="settings_autopower_master_desc">Berjalan selamat di latar belakang dengan penapisan bacaan dan pemulihan automatik.</string>
+    <string name="settings_autopower_overheat_title">Perlindungan Suhu Panas</string>
+    <string name="settings_autopower_overheat_desc">Aktif ≥ %1$s°C • Pulih ≤ %2$s°C</string>
+    <string name="settings_autopower_lowbatt_title">Perlindungan Bateri Rendah</string>
+    <string name="settings_autopower_lowbatt_desc">Aktif ≤ %1$d%% (tidak mengecas) • Pulih ≥ %2$d%% atau sedang cas</string>
+    <string name="settings_autopower_safety_note">Jarak tindak (cooldown): %1$d minit • Menghormati suis Penjimat Bateri manual</string>
+    <string name="settings_autopower_reason_overheat">Suhu Panas</string>
+    <string name="settings_autopower_reason_lowbatt">Bateri Rendah</string>
+    <string name="settings_autopower_reason_both">Suhu Panas &amp; Bateri Rendah</string>
+    <string name="settings_autopower_reason_active">Aktif</string>
+    <string name="settings_autopower_active_reason_fmt">Diurus oleh VoltPulse (%1$s)</string>
+    <string name="settings_autopower_btn_restore">Pulihkan Mod Biasa Sekarang</string>
+    <string name="settings_autopower_restored_msg">Penjimat Bateri sistem telah dipulihkan ke mod biasa.</string>
+    <string name="settings_autopower_restore_failed">Tidak dapat memulihkan Penjimat Bateri secara automatik.</string>
+    <string name="settings_autopower_manual_detected">Penjimat Bateri manual dikesan—VoltPulse tidak akan mengubah tetapan anda.</string>
 
     <string name="settings_design_cap_title">Kapasiti Asal Bateri Kilang (mAh)</string>
     <string name="settings_design_cap_desc">Digunakan sebagai rujukan jika nod kernel tidak tersedia.</string>

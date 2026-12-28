@@ -12,6 +12,9 @@ import androidx.lifecycle.viewModelScope
 import com.muzrc.voltpulse.R
 import com.muzrc.voltpulse.core.locale.AppLanguage
 import com.muzrc.voltpulse.core.locale.LocaleHelper
+import com.muzrc.voltpulse.core.power.AutoPowerSaverConfig
+import com.muzrc.voltpulse.core.power.AutoPowerSaverState
+import com.muzrc.voltpulse.core.power.SystemPowerController
 import com.muzrc.voltpulse.core.sensor.BatteryHealthCalculator
 import com.muzrc.voltpulse.core.shizuku.ShizukuBridge
 import com.muzrc.voltpulse.core.shizuku.ShizukuStatus
@@ -64,6 +67,18 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val _isGrantingWriteSecureSettings = MutableStateFlow(false)
     val isGrantingWriteSecureSettings: StateFlow<Boolean> = _isGrantingWriteSecureSettings.asStateFlow()
 
+    private val _permissionFeedback = MutableStateFlow<String?>(null)
+    val permissionFeedback: StateFlow<String?> = _permissionFeedback.asStateFlow()
+
+    private val _autoPowerConfig = MutableStateFlow(SystemPowerController.getConfig(application))
+    val autoPowerConfig: StateFlow<AutoPowerSaverConfig> = _autoPowerConfig.asStateFlow()
+
+    private val _autoPowerState = MutableStateFlow(SystemPowerController.getState(application))
+    val autoPowerState: StateFlow<AutoPowerSaverState> = _autoPowerState.asStateFlow()
+
+    private val _autoPowerFeedback = MutableStateFlow<String?>(null)
+    val autoPowerFeedback: StateFlow<String?> = _autoPowerFeedback.asStateFlow()
+
     private val _kernelHardwareSummary = MutableStateFlow<String?>(null)
     val kernelHardwareSummary: StateFlow<String?> = _kernelHardwareSummary.asStateFlow()
 
@@ -81,6 +96,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     init {
         refreshShizukuStatus()
         refreshPermissionsStatus()
+        refreshAutoPowerState()
     }
 
     fun refreshPermissionsStatus() {
@@ -106,6 +122,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             batteryOptimizationIgnored = batteryIgnored,
             writeSecureSettingsGranted = writeSecureGranted
         )
+        refreshAutoPowerState()
+    }
+
+    fun refreshAutoPowerState() {
+        val ctx = getApplication<Application>()
+        _autoPowerConfig.value = SystemPowerController.getConfig(ctx)
+        _autoPowerState.value = SystemPowerController.getState(ctx)
     }
 
     fun updateLanguage(language: AppLanguage): Boolean {
@@ -114,6 +137,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         LocaleHelper.saveLanguage(ctx, language)
         _selectedLanguage.value = language
         _updateStatusMessage.value = null
+        _permissionFeedback.value = null
+        _autoPowerFeedback.value = null
         refreshShizukuStatus()
         return true
     }
@@ -162,12 +187,66 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         val ctx = getApplication<Application>()
         viewModelScope.launch {
             _isGrantingWriteSecureSettings.value = true
+            _permissionFeedback.value = null
             try {
-                ShizukuBridge.grantWriteSecureSettingsViaShizuku(ctx)
+                val granted = ShizukuBridge.grantWriteSecureSettingsViaShizuku(ctx)
                 refreshPermissionsStatus()
+                _permissionFeedback.value = if (granted) {
+                    LocaleHelper.getString(ctx, R.string.settings_perm_write_secure_grant_success)
+                } else {
+                    LocaleHelper.getString(ctx, R.string.settings_perm_write_secure_grant_fail)
+                }
             } finally {
                 _isGrantingWriteSecureSettings.value = false
             }
+        }
+    }
+
+    fun notifyWriteSecureAdbCopied() {
+        val ctx = getApplication<Application>()
+        _permissionFeedback.value = LocaleHelper.getString(
+            ctx,
+            R.string.settings_perm_write_secure_adb_copied
+        )
+    }
+
+    fun setAutoPowerEnabled(enabled: Boolean) {
+        val ctx = getApplication<Application>()
+        if (enabled && !ShizukuBridge.hasWriteSecureSettingsPermission(ctx)) {
+            _autoPowerFeedback.value = LocaleHelper.getString(
+                ctx,
+                R.string.settings_autopower_perm_needed
+            )
+            refreshAutoPowerState()
+            return
+        }
+        SystemPowerController.setEnabled(ctx, enabled)
+        _autoPowerFeedback.value = null
+        refreshAutoPowerState()
+    }
+
+    fun setAutoPowerOverheatEnabled(enabled: Boolean) {
+        val ctx = getApplication<Application>()
+        SystemPowerController.setOverheatTriggerEnabled(ctx, enabled)
+        _autoPowerFeedback.value = null
+        refreshAutoPowerState()
+    }
+
+    fun setAutoPowerLowBatteryEnabled(enabled: Boolean) {
+        val ctx = getApplication<Application>()
+        SystemPowerController.setLowBatteryTriggerEnabled(ctx, enabled)
+        _autoPowerFeedback.value = null
+        refreshAutoPowerState()
+    }
+
+    fun restoreManagedPowerSaverNow() {
+        val ctx = getApplication<Application>()
+        val restored = SystemPowerController.restoreIfManaged(ctx)
+        refreshAutoPowerState()
+        _autoPowerFeedback.value = if (restored) {
+            LocaleHelper.getString(ctx, R.string.settings_autopower_restored_msg)
+        } else {
+            LocaleHelper.getString(ctx, R.string.settings_autopower_restore_failed)
         }
     }
 

@@ -158,11 +158,14 @@
 
     <!-- Settings: App Permissions Checker -->
     <string name="settings_perm_title">App Permissions Check</string>
-    <string name="settings_perm_desc">Ensure all required permissions are granted for uninterrupted battery monitoring, app drain tracking, and in-app APK updates.</string>
+    <string name="settings_perm_desc">Ensure all required permissions are granted for uninterrupted battery monitoring, app drain tracking, automatic power saving, and in-app APK updates.</string>
     <string name="settings_perm_badge_all_ok">%1$d/%2$d GRANTED</string>
     <string name="settings_perm_badge_pending">%1$d/%2$d ACTION NEEDED</string>
     <string name="settings_perm_status_granted">GRANTED</string>
     <string name="settings_perm_btn_grant">Allow</string>
+    <string name="settings_perm_btn_granting">Granting…</string>
+    <string name="settings_perm_btn_grant_shizuku">Shizuku</string>
+    <string name="settings_perm_btn_copy_adb">Copy ADB</string>
     <string name="settings_perm_btn_recheck">Recheck All Permissions</string>
     <string name="settings_perm_notif_title">Notifications</string>
     <string name="settings_perm_notif_desc">Required to display real-time battery status and update download progress.</string>
@@ -172,6 +175,11 @@
     <string name="settings_perm_install_desc">Required to install downloaded APK updates directly inside VoltPulse.</string>
     <string name="settings_perm_battery_title">Ignore Battery Optimization</string>
     <string name="settings_perm_battery_desc">Prevents Android from stopping background logging and screen-off APK downloads.</string>
+    <string name="settings_perm_write_secure_title">Write Secure Settings</string>
+    <string name="settings_perm_write_secure_desc">Allows automatic system Battery Saver control even when Shizuku is stopped or after reboot. Grant via Shizuku or ADB.</string>
+    <string name="settings_perm_write_secure_grant_success">WRITE_SECURE_SETTINGS successfully granted via Shizuku.</string>
+    <string name="settings_perm_write_secure_grant_fail">Failed to grant via Shizuku. Ensure Shizuku service is active or run the ADB command.</string>
+    <string name="settings_perm_write_secure_adb_copied">ADB command copied. Run it in Termux (rish) or PC ADB, then tap Recheck.</string>
 
     <string name="settings_shizuku_title">Shizuku Hybrid Mode</string>
     <string name="settings_shizuku_desc">Unlocks accurate dumpsys batterystats readings (CPU, Modem, GPS), battery kernel nodes, and one-tap app restriction without root.</string>
@@ -185,6 +193,32 @@
     <string name="settings_kernel_charge_full">Chip Full Capacity: %1$d mAh</string>
     <string name="settings_kernel_design_cap">Factory Design: %1$d mAh</string>
     <string name="settings_kernel_cycle_count">Charge Cycles: %1$d</string>
+
+    <!-- Settings: Auto System Power Saver -->
+    <string name="settings_autopower_title">Automatic System Power Saver</string>
+    <string name="settings_autopower_desc">Automatically toggles Android Battery Saver during overheating or low battery using WRITE_SECURE_SETTINGS—even while Shizuku is stopped.</string>
+    <string name="settings_autopower_badge_no_perm">PERMISSION NEEDED</string>
+    <string name="settings_autopower_badge_off">OFF</string>
+    <string name="settings_autopower_badge_active">ACTIVE NOW</string>
+    <string name="settings_autopower_badge_standby">STANDBY</string>
+    <string name="settings_autopower_perm_hint">Grant Write Secure Settings in the permissions card above to enable automatic control.</string>
+    <string name="settings_autopower_perm_needed">Write Secure Settings permission is required before enabling automation.</string>
+    <string name="settings_autopower_master_title">Enable Auto Power Saver</string>
+    <string name="settings_autopower_master_desc">Runs safely in the background with debounce and automatic restore.</string>
+    <string name="settings_autopower_overheat_title">Overheat Protection</string>
+    <string name="settings_autopower_overheat_desc">Trigger ≥ %1$s°C • Restore ≤ %2$s°C</string>
+    <string name="settings_autopower_lowbatt_title">Low Battery Protection</string>
+    <string name="settings_autopower_lowbatt_desc">Trigger ≤ %1$d%% (unplugged) • Restore ≥ %2$d%% or charging</string>
+    <string name="settings_autopower_safety_note">Cooldown: %1$d min • Respects manual Battery Saver toggle</string>
+    <string name="settings_autopower_reason_overheat">Overheat</string>
+    <string name="settings_autopower_reason_lowbatt">Low Battery</string>
+    <string name="settings_autopower_reason_both">Overheat &amp; Low Battery</string>
+    <string name="settings_autopower_reason_active">Active</string>
+    <string name="settings_autopower_active_reason_fmt">Managed by VoltPulse (%1$s)</string>
+    <string name="settings_autopower_btn_restore">Restore Normal Mode Now</string>
+    <string name="settings_autopower_restored_msg">System Battery Saver has been restored to normal mode.</string>
+    <string name="settings_autopower_restore_failed">Unable to restore Battery Saver automatically.</string>
+    <string name="settings_autopower_manual_detected">Manual Battery Saver detected—VoltPulse will not override your setting.</string>
 
     <string name="settings_design_cap_title">Factory Design Capacity (mAh)</string>
     <string name="settings_design_cap_desc">Used as a reference if kernel nodes are unavailable.</string>

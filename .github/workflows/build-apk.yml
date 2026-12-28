@@ -1,7 +1,16 @@
 name: Build VoltPulse Release APK
 
 on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'version.json'
   workflow_dispatch:
+
+concurrency:
+  group: voltpulse-release-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -23,13 +32,13 @@ jobs:
         id: versioning
         run: |
           TOTAL_COMMITS=$(git rev-list --count HEAD)
-          
+
           if [ "$TOTAL_COMMITS" -ge 100 ]; then
             APP_VERSION=$(echo "$TOTAL_COMMITS" | sed 's/\(.\)\(.\)\(.*\)/\1.\2.\3/')
           else
             APP_VERSION="1.0.${TOTAL_COMMITS}"
           fi
-          
+
           echo "APP_VERSION=$APP_VERSION" >> $GITHUB_ENV
           echo "VERSION_CODE=$TOTAL_COMMITS" >> $GITHUB_ENV
           echo "Versi APK Dijana: v$APP_VERSION (Build Code: $TOTAL_COMMITS)"
@@ -74,7 +83,7 @@ jobs:
       - name: 7. Zipalign & Sign APK
         run: |
           APK_DIR="app/build/outputs/apk/release"
-          
+
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > release.keystore
 
           BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)

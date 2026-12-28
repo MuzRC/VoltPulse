@@ -2,6 +2,8 @@ package com.muzrc.voltpulse.ui.screens.settings
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -33,6 +35,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -55,6 +59,9 @@ import com.muzrc.voltpulse.R
 import com.muzrc.voltpulse.VoltPulseApp
 import com.muzrc.voltpulse.core.locale.AppLanguage
 import com.muzrc.voltpulse.core.locale.LocaleHelper
+import com.muzrc.voltpulse.core.power.AutoPowerSaverConfig
+import com.muzrc.voltpulse.core.power.AutoPowerSaverReason
+import com.muzrc.voltpulse.core.power.AutoPowerSaverState
 import com.muzrc.voltpulse.core.shizuku.ShizukuStatus
 import com.muzrc.voltpulse.core.updater.DownloadStatus
 import com.muzrc.voltpulse.core.updater.GitHubUpdateManager
@@ -82,6 +89,11 @@ fun SettingsScreen(
     val permissionsState by viewModel.permissionsState.collectAsState()
     val designCapacity by viewModel.designCapacity.collectAsState()
     val shizukuStatus by viewModel.shizukuStatus.collectAsState()
+    val isGrantingWriteSecure by viewModel.isGrantingWriteSecureSettings.collectAsState()
+    val permissionFeedback by viewModel.permissionFeedback.collectAsState()
+    val autoPowerConfig by viewModel.autoPowerConfig.collectAsState()
+    val autoPowerState by viewModel.autoPowerState.collectAsState()
+    val autoPowerFeedback by viewModel.autoPowerFeedback.collectAsState()
     val kernelSummary by viewModel.kernelHardwareSummary.collectAsState()
     val statusMessage by viewModel.updateStatusMessage.collectAsState()
     val availableUpdate by viewModel.availableUpdate.collectAsState()
@@ -104,6 +116,7 @@ fun SettingsScreen(
             if (event == Lifecycle.Event.ON_RESUME) {
                 viewModel.refreshShizukuStatus()
                 viewModel.refreshPermissionsStatus()
+                viewModel.refreshAutoPowerState()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -213,6 +226,9 @@ fun SettingsScreen(
         item {
             PermissionsCheckCard(
                 permissionsState = permissionsState,
+                shizukuStatus = shizukuStatus,
+                isGrantingWriteSecure = isGrantingWriteSecure,
+                permissionFeedback = permissionFeedback,
                 onRequestNotification = {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -223,6 +239,14 @@ fun SettingsScreen(
                 onOpenUsageAccess = { AppUsageTracker.openUsageAccessSettings(context) },
                 onOpenInstallUnknown = { GitHubUpdateManager.openUnknownSourcesSettings(context) },
                 onOpenBatteryOptimization = { openBatteryOptimizationSettings(context) },
+                onGrantWriteSecureSettings = {
+                    if (shizukuStatus == ShizukuStatus.READY) {
+                        viewModel.grantWriteSecureSettingsViaShizuku()
+                    } else {
+                        copyWriteSecureAdbCommand(context)
+                        viewModel.notifyWriteSecureAdbCopied()
+                    }
+                },
                 onRecheckAll = { viewModel.refreshPermissionsStatus() }
             )
         }
@@ -307,6 +331,18 @@ fun SettingsScreen(
                     }
                 }
             }
+        }
+
+        item {
+            AutoPowerSaverCard(
+                config = autoPowerConfig,
+                state = autoPowerState,
+                feedback = autoPowerFeedback,
+                onMasterToggle = { viewModel.setAutoPowerEnabled(it) },
+                onOverheatToggle = { viewModel.setAutoPowerOverheatEnabled(it) },
+                onLowBatteryToggle = { viewModel.setAutoPowerLowBatteryEnabled(it) },
+                onRestoreNow = { viewModel.restoreManagedPowerSaverNow() }
+            )
         }
 
         item {
@@ -534,10 +570,14 @@ fun SettingsScreen(
 @Composable
 private fun PermissionsCheckCard(
     permissionsState: AppPermissionsState,
+    shizukuStatus: ShizukuStatus,
+    isGrantingWriteSecure: Boolean,
+    permissionFeedback: String?,
     onRequestNotification: () -> Unit,
     onOpenUsageAccess: () -> Unit,
     onOpenInstallUnknown: () -> Unit,
     onOpenBatteryOptimization: () -> Unit,
+    onGrantWriteSecureSettings: () -> Unit,
     onRecheckAll: () -> Unit
 ) {
     val summaryColor = if (permissionsState.allGranted) ChargeGreen else DischargeAmber
@@ -553,6 +593,12 @@ private fun PermissionsCheckCard(
             permissionsState.grantedCount,
             permissionsState.totalCount
         )
+    }
+
+    val writeSecureBtnLabel = when {
+        isGrantingWriteSecure -> stringResource(R.string.settings_perm_btn_granting)
+        shizukuStatus == ShizukuStatus.READY -> stringResource(R.string.settings_perm_btn_grant_shizuku)
+        else -> stringResource(R.string.settings_perm_btn_copy_adb)
     }
 
     Card(
@@ -631,6 +677,25 @@ private fun PermissionsCheckCard(
                 isGranted = permissionsState.batteryOptimizationIgnored,
                 onActionClick = onOpenBatteryOptimization
             )
+            HorizontalDivider(color = DarkOutline)
+
+            PermissionItemRow(
+                title = stringResource(R.string.settings_perm_write_secure_title),
+                description = stringResource(R.string.settings_perm_write_secure_desc),
+                isGranted = permissionsState.writeSecureSettingsGranted,
+                actionLabel = writeSecureBtnLabel,
+                actionEnabled = !isGrantingWriteSecure,
+                onActionClick = onGrantWriteSecureSettings
+            )
+
+            permissionFeedback?.let { msg ->
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = msg,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ElectricCyan
+                )
+            }
 
             Spacer(modifier = Modifier.height(10.dp))
             OutlinedButton(onClick = onRecheckAll) {
@@ -644,10 +709,256 @@ private fun PermissionsCheckCard(
 }
 
 @Composable
+private fun AutoPowerSaverCard(
+    config: AutoPowerSaverConfig,
+    state: AutoPowerSaverState,
+    feedback: String?,
+    onMasterToggle: (Boolean) -> Unit,
+    onOverheatToggle: (Boolean) -> Unit,
+    onLowBatteryToggle: (Boolean) -> Unit,
+    onRestoreNow: () -> Unit
+) {
+    val (badgeText, badgeColor) = when {
+        !state.hasPermission -> stringResource(R.string.settings_autopower_badge_no_perm) to DischargeAmber
+        !config.enabled -> stringResource(R.string.settings_autopower_badge_off) to TextSecondary
+        state.managedByVoltPulse -> stringResource(R.string.settings_autopower_badge_active) to ChargeGreen
+        else -> stringResource(R.string.settings_autopower_badge_standby) to ElectricCyan
+    }
+
+    val borderColor = when {
+        state.managedByVoltPulse -> ChargeGreen.copy(alpha = 0.55f)
+        config.enabled && state.hasPermission -> ElectricCyan.copy(alpha = 0.45f)
+        else -> DarkOutline
+    }
+
+    val triggerTempText = String.format(Locale.US, "%.1f", config.overheatTriggerTempC)
+    val restoreTempText = String.format(Locale.US, "%.1f", config.overheatRestoreTempC)
+
+    val switchColors = SwitchDefaults.colors(
+        checkedThumbColor = AmoledBlack,
+        checkedTrackColor = ChargeGreen,
+        uncheckedThumbColor = TextSecondary,
+        uncheckedTrackColor = DarkOutline
+    )
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = DarkSurface),
+        border = BorderStroke(1.dp, borderColor)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_autopower_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = badgeColor.copy(alpha = 0.16f)
+                ) {
+                    Text(
+                        text = badgeText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = badgeColor,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.settings_autopower_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary
+            )
+
+            if (!state.hasPermission) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.settings_autopower_perm_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = DischargeAmber
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider(color = DarkOutline)
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.settings_autopower_master_title),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextPrimary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(R.string.settings_autopower_master_desc),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextSecondary
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Switch(
+                    checked = config.enabled,
+                    onCheckedChange = onMasterToggle,
+                    enabled = state.hasPermission || config.enabled,
+                    colors = switchColors
+                )
+            }
+
+            HorizontalDivider(color = DarkOutline)
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.settings_autopower_overheat_title),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextPrimary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(
+                            R.string.settings_autopower_overheat_desc,
+                            triggerTempText,
+                            restoreTempText
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextSecondary
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Switch(
+                    checked = config.overheatTriggerEnabled,
+                    onCheckedChange = onOverheatToggle,
+                    enabled = config.enabled && state.hasPermission,
+                    colors = switchColors
+                )
+            }
+
+            HorizontalDivider(color = DarkOutline)
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.settings_autopower_lowbatt_title),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextPrimary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(
+                            R.string.settings_autopower_lowbatt_desc,
+                            config.lowBatteryTriggerLevel,
+                            config.lowBatteryRestoreLevel
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextSecondary
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Switch(
+                    checked = config.lowBatteryTriggerEnabled,
+                    onCheckedChange = onLowBatteryToggle,
+                    enabled = config.enabled && state.hasPermission,
+                    colors = switchColors
+                )
+            }
+
+            HorizontalDivider(color = DarkOutline)
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = stringResource(
+                    R.string.settings_autopower_safety_note,
+                    config.cooldownMinutes
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = TextSecondary
+            )
+
+            if (state.managedByVoltPulse) {
+                val reasonLabel = when (state.activeReason) {
+                    AutoPowerSaverReason.OVERHEAT -> stringResource(R.string.settings_autopower_reason_overheat)
+                    AutoPowerSaverReason.LOW_BATTERY -> stringResource(R.string.settings_autopower_reason_lowbatt)
+                    AutoPowerSaverReason.OVERHEAT_AND_LOW_BATTERY -> stringResource(R.string.settings_autopower_reason_both)
+                    AutoPowerSaverReason.NONE -> stringResource(R.string.settings_autopower_reason_active)
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.settings_autopower_active_reason_fmt, reasonLabel),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChargeGreen,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onRestoreNow,
+                    border = BorderStroke(1.dp, ElectricCyan)
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_autopower_btn_restore),
+                        color = ElectricCyan
+                    )
+                }
+            } else if (state.systemLowPowerActive) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.settings_autopower_manual_detected),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ElectricCyan
+                )
+            }
+
+            feedback?.let { msg ->
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = msg,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChargeGreen
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun PermissionItemRow(
     title: String,
     description: String,
     isGranted: Boolean,
+    actionLabel: String? = null,
+    actionEnabled: Boolean = true,
     onActionClick: () -> Unit
 ) {
     Row(
@@ -688,6 +999,7 @@ private fun PermissionItemRow(
         } else {
             Button(
                 onClick = onActionClick,
+                enabled = actionEnabled,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = DischargeAmber,
@@ -695,12 +1007,21 @@ private fun PermissionItemRow(
                 )
             ) {
                 Text(
-                    text = stringResource(R.string.settings_perm_btn_grant),
+                    text = actionLabel ?: stringResource(R.string.settings_perm_btn_grant),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold
                 )
             }
         }
+    }
+}
+
+private fun copyWriteSecureAdbCommand(context: Context) {
+    try {
+        val cmd = "adb shell pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS"
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        clipboard?.setPrimaryClip(ClipData.newPlainText("VoltPulse ADB", cmd))
+    } catch (_: Exception) {
     }
 }
 
