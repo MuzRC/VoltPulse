@@ -29,17 +29,19 @@ data class AppPermissionsState(
     val notificationGranted: Boolean = true,
     val usageStatsGranted: Boolean = false,
     val installUnknownAppsGranted: Boolean = false,
-    val batteryOptimizationIgnored: Boolean = false
+    val batteryOptimizationIgnored: Boolean = false,
+    val writeSecureSettingsGranted: Boolean = false
 ) {
     val grantedCount: Int
         get() = listOf(
             notificationGranted,
             usageStatsGranted,
             installUnknownAppsGranted,
-            batteryOptimizationIgnored
+            batteryOptimizationIgnored,
+            writeSecureSettingsGranted
         ).count { it }
 
-    val totalCount: Int get() = 4
+    val totalCount: Int get() = 5
     val allGranted: Boolean get() = grantedCount == totalCount
 }
 
@@ -58,6 +60,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     private val _shizukuStatus = MutableStateFlow(ShizukuBridge.getStatus(application))
     val shizukuStatus: StateFlow<ShizukuStatus> = _shizukuStatus.asStateFlow()
+
+    private val _isGrantingWriteSecureSettings = MutableStateFlow(false)
+    val isGrantingWriteSecureSettings: StateFlow<Boolean> = _isGrantingWriteSecureSettings.asStateFlow()
 
     private val _kernelHardwareSummary = MutableStateFlow<String?>(null)
     val kernelHardwareSummary: StateFlow<String?> = _kernelHardwareSummary.asStateFlow()
@@ -92,12 +97,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         val installGranted = GitHubUpdateManager.canRequestPackageInstalls(ctx)
         val pm = ctx.getSystemService(Context.POWER_SERVICE) as? PowerManager
         val batteryIgnored = pm?.isIgnoringBatteryOptimizations(ctx.packageName) == true
+        val writeSecureGranted = ShizukuBridge.hasWriteSecureSettingsPermission(ctx)
 
         _permissionsState.value = AppPermissionsState(
             notificationGranted = notifGranted,
             usageStatsGranted = usageGranted,
             installUnknownAppsGranted = installGranted,
-            batteryOptimizationIgnored = batteryIgnored
+            batteryOptimizationIgnored = batteryIgnored,
+            writeSecureSettingsGranted = writeSecureGranted
         )
     }
 
@@ -118,6 +125,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
         if (status == ShizukuStatus.READY) {
             viewModelScope.launch {
+                if (!ShizukuBridge.hasWriteSecureSettingsPermission(ctx)) {
+                    val granted = ShizukuBridge.grantWriteSecureSettingsViaShizuku(ctx)
+                    if (granted) {
+                        refreshPermissionsStatus()
+                    }
+                }
+
                 val hw = ShizukuBridge.readKernelBatteryHardware(ctx)
                 val parts = mutableListOf<String>()
                 hw.chargeFullMah?.let {
@@ -142,6 +156,19 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun requestShizukuPermission() {
         ShizukuBridge.requestPermission()
+    }
+
+    fun grantWriteSecureSettingsViaShizuku() {
+        val ctx = getApplication<Application>()
+        viewModelScope.launch {
+            _isGrantingWriteSecureSettings.value = true
+            try {
+                ShizukuBridge.grantWriteSecureSettingsViaShizuku(ctx)
+                refreshPermissionsStatus()
+            } finally {
+                _isGrantingWriteSecureSettings.value = false
+            }
+        }
     }
 
     fun updateDesignCapacityInput(value: String) {

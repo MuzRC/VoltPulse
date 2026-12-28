@@ -1,8 +1,10 @@
 package com.muzrc.voltpulse.core.shizuku
 
+import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Process
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
@@ -63,6 +65,25 @@ object ShizukuBridge {
             }
         } catch (_: Exception) {
         }
+    }
+
+    fun hasWriteSecureSettingsPermission(context: Context): Boolean {
+        return ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.WRITE_SECURE_SETTINGS
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    /**
+     * Memberi kebenaran WRITE_SECURE_SETTINGS secara automatik kepada VoltPulse sendiri melalui Shizuku.
+     */
+    suspend fun grantWriteSecureSettingsViaShizuku(context: Context): Boolean {
+        if (hasWriteSecureSettingsPermission(context)) return true
+        if (!isReady(context)) return false
+
+        val pkg = context.packageName
+        execShell("pm grant $pkg android.permission.WRITE_SECURE_SETTINGS")
+        return hasWriteSecureSettingsPermission(context)
     }
 
     suspend fun execShell(command: String): String? = withContext(Dispatchers.IO) {
