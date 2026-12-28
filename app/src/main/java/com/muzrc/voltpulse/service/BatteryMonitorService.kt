@@ -16,6 +16,7 @@ import androidx.core.app.NotificationCompat
 import com.muzrc.voltpulse.MainActivity
 import com.muzrc.voltpulse.R
 import com.muzrc.voltpulse.core.locale.LocaleHelper
+import com.muzrc.voltpulse.core.power.SystemPowerController
 import com.muzrc.voltpulse.core.sensor.BatteryHealthCalculator
 import com.muzrc.voltpulse.core.sensor.BatteryTelemetryManager
 import com.muzrc.voltpulse.core.sensor.BatteryTelemetrySnapshot
@@ -135,6 +136,7 @@ class BatteryMonitorService : Service() {
 
         updateForegroundNotification(snapshot)
         handleSessionTransition(snapshot)
+        SystemPowerController.evaluateTelemetry(this, snapshot)
 
         val elapsedSinceLast = now - lastSampleTimestamp
         val levelChanged = snapshot.level != lastRecordedLevel

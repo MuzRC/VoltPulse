@@ -37,6 +37,8 @@ PANDUAN HANDOFF AI - PROJEK VOLTPULSE
 │           │               ├── core
 │           │               │   ├── locale
 │           │               │   │   └── LocaleHelper.kt
+│           │               │   ├── power
+│           │               │   │   └── SystemPowerController.kt
 │           │               │   ├── sensor
 │           │               │   │   ├── BatteryHealthCalculator.kt
 │           │               │   │   └── BatteryTelemetryManager.kt
@@ -105,7 +107,7 @@ PANDUAN HANDOFF AI - PROJEK VOLTPULSE
 ├── settings.gradle.kts
 └── version.json
 
-38 directories, 50 files
+39 directories, 51 files
 ====================================================================
 [TAMAT STRUKTUR FAIL PROJEK]
 ====================================================================
@@ -121,9 +123,11 @@ REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
 - Fasa 3 Dwibahasa (BM & EN - Penutup): Migrasi penuh teks dwibahasa bagi DashboardScreen.kt, HistoryScreen.kt, AppUsageScreen.kt, AppUsageViewModel.kt, AppUsageTracker.kt (semua tajuk diagnostik & cadangan penjimatan), dan BatteryTelemetryManager.kt (sumber cas & status kesihatan bateri), serta pelengkapan penuh values/strings.xml (EN) dan values-ms/strings.xml (BM).
 - Pembaikan Kompilasi (Hotfix): Membaiki ralat rujukan konteks dalam blok NotificationChannel.apply pada BatteryMonitorService.kt.
 - Naik Taraf Pengurus Kemas Kini & Semakan Kebenaran: Menambah ApkDownloadService.kt (foreground service + PARTIAL_WAKE_LOCK untuk muat turun dalam aplikasi berterusan walau skrin padam dengan sokongan HTTP redirect), bar kemajuan langsung & butang Pasang APK pada UpdateDialog.kt dan SettingsScreen.kt, kad Semakan Kebenaran Aplikasi (Notifikasi, Akses Penggunaan, Pasang Aplikasi Sumber Luar, Abaikan Pengoptimuman Bateri) pada SettingsScreen.kt & SettingsViewModel.kt, kebenaran WAKE_LOCK & REQUEST_IGNORE_BATTERY_OPTIMIZATIONS dalam AndroidManifest.xml, serta sumber teks penuh BM & EN.
+- Fasa A (Asas WRITE_SECURE_SETTINGS): Menambah deklarasi android.permission.WRITE_SECURE_SETTINGS dalam AndroidManifest.xml, fungsi semakan dan auto-grant melalui Shizuku dalam ShizukuBridge.kt, serta semakan kebenaran ke-5 (totalCount = 5) dan auto-grant senyap dalam SettingsViewModel.kt. (Lulus kompilasi)
+- Fasa B (Enjin Automasi Kuasa Sistem): Menambah core/power/SystemPowerController.kt untuk kawalan Settings.Global.LOW_POWER_MODE ("low_power") dengan had lalai selamat (suhu panas >= 42.0°C / pulih <= 38.5°C, bateri rendah <= 15% tidak mengecas / pulih >= 20% atau mula mengecas, debounce 2 bacaan berturut-turut dengan jurang minimum 4 saat, cooldown 3 minit, dan ownership flag supaya menghormati suis manual pengguna) serta integrasi ke dalam BatteryMonitorService.kt.
 
 ### 2. SEDANG DILAKSANAKAN
-- (Tiada buat masa ini — ciri muat turun dalam aplikasi & semakan kebenaran di Tetapan siap untuk dikompilasi di GitHub Actions)
+- Fasa B (SystemPowerController.kt & BatteryMonitorService.kt) siap untuk dikompilasi di GitHub Actions dan disahkan sebelum beralih ke Fasa C.
 
 ### 3. DALAM PERANCANGAN
-- Menunggu pengesahan kompilasi APK dan ujian fungsi daripada pengguna untuk arahan seterusnya.
+- Fasa C (Antara Muka Tetapan & Dwibahasa): Menambah baris kebenaran ke-5 (WRITE_SECURE_SETTINGS) dalam PermissionsCheckCard, kad kawalan Penjimatan Kuasa Automatik (suis induk, suis suhu panas, suis bateri rendah, paparan status & had) pada SettingsScreen.kt & SettingsViewModel.kt, serta sumber teks penuh BM & EN dalam values/strings.xml dan values-ms/strings.xml.
