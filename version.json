@@ -1,6 +1,6 @@
 {
-  "latestVersion": "1.0.28",
-  "versionCode": 28,
-  "releaseNotes": "Fasa A: Tambah manifest WRITE_SECURE_SETTINGS, auto-grant Shizuku & semakan SettingsViewModel",
-  "downloadUrl": "https://github.com/MuzRC/VoltPulse/releases/download/v1.0.28/VoltPulse-v1.0.28-signed.apk"
+  "latestVersion": "1.0.30",
+  "versionCode": 30,
+  "releaseNotes": "Fasa B: Tambah SystemPowerController & integrasi BatteryMonitorService",
+  "downloadUrl": "https://github.com/MuzRC/VoltPulse/releases/download/v1.0.30/VoltPulse-v1.0.30-signed.apk"
 }
