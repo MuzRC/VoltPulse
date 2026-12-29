@@ -27,13 +27,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
+import kotlin.math.roundToInt
 
 data class AppPermissionsState(
     val notificationGranted: Boolean = true,
     val usageStatsGranted: Boolean = false,
     val installUnknownAppsGranted: Boolean = false,
     val batteryOptimizationIgnored: Boolean = false,
-    val writeSecureSettingsGranted: Boolean = false
+    val writeSecureSettingsGranted: Boolean = false,
+    val dumpPermissionGranted: Boolean = false
 ) {
     val grantedCount: Int
         get() = listOf(
@@ -46,6 +48,7 @@ data class AppPermissionsState(
 
     val totalCount: Int get() = 5
     val allGranted: Boolean get() = grantedCount == totalCount
+    val needsSuperGrant: Boolean get() = !allGranted || !dumpPermissionGranted
 }
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
@@ -67,6 +70,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val _isGrantingWriteSecureSettings = MutableStateFlow(false)
     val isGrantingWriteSecureSettings: StateFlow<Boolean> = _isGrantingWriteSecureSettings.asStateFlow()
 
+    private val _isRunningSuperGrant = MutableStateFlow(false)
+    val isRunningSuperGrant: StateFlow<Boolean> = _isRunningSuperGrant.asStateFlow()
+
     private val _permissionFeedback = MutableStateFlow<String?>(null)
     val permissionFeedback: StateFlow<String?> = _permissionFeedback.asStateFlow()
 
@@ -78,6 +84,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     private val _autoPowerFeedback = MutableStateFlow<String?>(null)
     val autoPowerFeedback: StateFlow<String?> = _autoPowerFeedback.asStateFlow()
+
+    private val _standbyBoosterFeedback = MutableStateFlow<String?>(null)
+    val standbyBoosterFeedback: StateFlow<String?> = _standbyBoosterFeedback.asStateFlow()
+
+    private val _deepDozeFeedback = MutableStateFlow<String?>(null)
+    val deepDozeFeedback: StateFlow<String?> = _deepDozeFeedback.asStateFlow()
 
     private val _kernelHardwareSummary = MutableStateFlow<String?>(null)
     val kernelHardwareSummary: StateFlow<String?> = _kernelHardwareSummary.asStateFlow()
@@ -114,13 +126,15 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         val pm = ctx.getSystemService(Context.POWER_SERVICE) as? PowerManager
         val batteryIgnored = pm?.isIgnoringBatteryOptimizations(ctx.packageName) == true
         val writeSecureGranted = ShizukuBridge.hasWriteSecureSettingsPermission(ctx)
+        val dumpGranted = ShizukuBridge.hasDumpPermission(ctx)
 
         _permissionsState.value = AppPermissionsState(
             notificationGranted = notifGranted,
             usageStatsGranted = usageGranted,
             installUnknownAppsGranted = installGranted,
             batteryOptimizationIgnored = batteryIgnored,
-            writeSecureSettingsGranted = writeSecureGranted
+            writeSecureSettingsGranted = writeSecureGranted,
+            dumpPermissionGranted = dumpGranted
         )
         refreshAutoPowerState()
     }
@@ -139,6 +153,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         _updateStatusMessage.value = null
         _permissionFeedback.value = null
         _autoPowerFeedback.value = null
+        _standbyBoosterFeedback.value = null
+        _deepDozeFeedback.value = null
         refreshShizukuStatus()
         return true
     }
@@ -167,6 +183,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 }
                 hw.cycleCount?.let {
                     parts.add(LocaleHelper.getString(ctx, R.string.settings_kernel_cycle_count, it))
+                }
+                hw.chargeType?.let {
+                    parts.add(LocaleHelper.getString(ctx, R.string.settings_kernel_charge_type, it))
                 }
                 _kernelHardwareSummary.value = if (parts.isNotEmpty()) {
                     parts.joinToString(" • ")
@@ -202,6 +221,29 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun runShizukuSuperGrant() {
+        val ctx = getApplication<Application>()
+        viewModelScope.launch {
+            _isRunningSuperGrant.value = true
+            _permissionFeedback.value = null
+            try {
+                val res = ShizukuBridge.grantAllCorePermissionsViaShizuku(ctx)
+                refreshPermissionsStatus()
+                _permissionFeedback.value = if (res.shizukuReady) {
+                    LocaleHelper.getString(
+                        ctx,
+                        R.string.settings_perm_super_grant_success,
+                        res.coreGrantedCount
+                    )
+                } else {
+                    LocaleHelper.getString(ctx, R.string.settings_perm_super_grant_fail)
+                }
+            } finally {
+                _isRunningSuperGrant.value = false
+            }
+        }
+    }
+
     fun notifyWriteSecureAdbCopied() {
         val ctx = getApplication<Application>()
         _permissionFeedback.value = LocaleHelper.getString(
@@ -209,6 +251,38 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             R.string.settings_perm_write_secure_adb_copied
         )
     }
+
+    // --- Standby Booster (WRITE_SECURE_SETTINGS) ---
+
+    fun applyStandbyBooster() {
+        val ctx = getApplication<Application>()
+        val applied = SystemPowerController.applyStandbyBooster(ctx)
+        refreshAutoPowerState()
+        val status = _autoPowerState.value.standbyBoosterStatus
+        _standbyBoosterFeedback.value = if (applied) {
+            LocaleHelper.getString(
+                ctx,
+                R.string.settings_standby_applied_msg,
+                status.activeOptimizationsCount,
+                status.totalOptimizationsCount
+            )
+        } else {
+            LocaleHelper.getString(ctx, R.string.settings_standby_apply_failed)
+        }
+    }
+
+    fun restoreStandbyBoosterDefaults() {
+        val ctx = getApplication<Application>()
+        val restored = SystemPowerController.restoreStandbyBoosterDefaults(ctx)
+        refreshAutoPowerState()
+        _standbyBoosterFeedback.value = if (restored) {
+            LocaleHelper.getString(ctx, R.string.settings_standby_restored_msg)
+        } else {
+            LocaleHelper.getString(ctx, R.string.settings_standby_restore_failed)
+        }
+    }
+
+    // --- Auto Power Saver Controls ---
 
     fun setAutoPowerEnabled(enabled: Boolean) {
         val ctx = getApplication<Application>()
@@ -221,6 +295,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             return
         }
         SystemPowerController.setEnabled(ctx, enabled)
+        if (!enabled) {
+            viewModelScope.launch {
+                SystemPowerController.restoreRefreshRateIfManaged(ctx)
+                refreshAutoPowerState()
+            }
+        }
         _autoPowerFeedback.value = null
         refreshAutoPowerState()
     }
@@ -239,16 +319,141 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         refreshAutoPowerState()
     }
 
+    fun setReduceAnimationsEnabled(enabled: Boolean) {
+        val ctx = getApplication<Application>()
+        SystemPowerController.setReduceAnimationsEnabled(ctx, enabled)
+        _autoPowerFeedback.value = null
+        refreshAutoPowerState()
+    }
+
+    fun setReduceRefreshRateEnabled(enabled: Boolean) {
+        val ctx = getApplication<Application>()
+        SystemPowerController.setReduceRefreshRateEnabled(ctx, enabled)
+        if (!enabled) {
+            viewModelScope.launch {
+                SystemPowerController.restoreRefreshRateIfManaged(ctx)
+                refreshAutoPowerState()
+            }
+        }
+        _autoPowerFeedback.value = null
+        refreshAutoPowerState()
+    }
+
+    fun adjustOverheatTriggerTemp(deltaC: Float) {
+        val ctx = getApplication<Application>()
+        val cur = _autoPowerConfig.value
+        val nextTrigger = (((cur.overheatTriggerTempC + deltaC) * 2f).roundToInt() / 2f).coerceIn(35.0f, 50.0f)
+        val safeRestore = cur.overheatRestoreTempC.coerceAtMost((nextTrigger - 1.5f).coerceAtLeast(30.0f))
+        SystemPowerController.setOverheatThresholds(ctx, nextTrigger, safeRestore)
+        _autoPowerFeedback.value = null
+        refreshAutoPowerState()
+    }
+
+    fun adjustOverheatRestoreTemp(deltaC: Float) {
+        val ctx = getApplication<Application>()
+        val cur = _autoPowerConfig.value
+        val maxRestore = (cur.overheatTriggerTempC - 1.5f).coerceAtLeast(30.0f)
+        val nextRestore = (((cur.overheatRestoreTempC + deltaC) * 2f).roundToInt() / 2f).coerceIn(30.0f, maxRestore)
+        SystemPowerController.setOverheatThresholds(ctx, cur.overheatTriggerTempC, nextRestore)
+        _autoPowerFeedback.value = null
+        refreshAutoPowerState()
+    }
+
+    fun adjustLowBatteryTriggerLevel(deltaPct: Int) {
+        val ctx = getApplication<Application>()
+        val cur = _autoPowerConfig.value
+        val nextTrigger = (cur.lowBatteryTriggerLevel + deltaPct).coerceIn(5, 40)
+        val safeRestore = cur.lowBatteryRestoreLevel.coerceAtLeast((nextTrigger + 3).coerceAtMost(60))
+        SystemPowerController.setLowBatteryThresholds(ctx, nextTrigger, safeRestore)
+        _autoPowerFeedback.value = null
+        refreshAutoPowerState()
+    }
+
+    fun adjustLowBatteryRestoreLevel(deltaPct: Int) {
+        val ctx = getApplication<Application>()
+        val cur = _autoPowerConfig.value
+        val minRestore = (cur.lowBatteryTriggerLevel + 3).coerceAtMost(60)
+        val nextRestore = (cur.lowBatteryRestoreLevel + deltaPct).coerceIn(minRestore, 60)
+        SystemPowerController.setLowBatteryThresholds(ctx, cur.lowBatteryTriggerLevel, nextRestore)
+        _autoPowerFeedback.value = null
+        refreshAutoPowerState()
+    }
+
+    fun adjustCooldownMinutes(deltaMin: Int) {
+        val ctx = getApplication<Application>()
+        val cur = _autoPowerConfig.value
+        val nextCooldown = (cur.cooldownMinutes + deltaMin).coerceIn(1, 30)
+        SystemPowerController.setCooldownMinutes(ctx, nextCooldown)
+        _autoPowerFeedback.value = null
+        refreshAutoPowerState()
+    }
+
+    fun resetAutoPowerThresholdsToDefaults() {
+        val ctx = getApplication<Application>()
+        SystemPowerController.setOverheatThresholds(
+            ctx,
+            SystemPowerController.DEFAULT_OVERHEAT_TRIGGER_C,
+            SystemPowerController.DEFAULT_OVERHEAT_RESTORE_C
+        )
+        SystemPowerController.setLowBatteryThresholds(
+            ctx,
+            SystemPowerController.DEFAULT_LOW_BATTERY_TRIGGER_PCT,
+            SystemPowerController.DEFAULT_LOW_BATTERY_RESTORE_PCT
+        )
+        SystemPowerController.setCooldownMinutes(ctx, SystemPowerController.DEFAULT_COOLDOWN_MINUTES)
+        refreshAutoPowerState()
+        _autoPowerFeedback.value = LocaleHelper.getString(ctx, R.string.settings_autopower_reset_msg)
+    }
+
     fun restoreManagedPowerSaverNow() {
         val ctx = getApplication<Application>()
-        val restored = SystemPowerController.restoreIfManaged(ctx)
-        refreshAutoPowerState()
-        _autoPowerFeedback.value = if (restored) {
-            LocaleHelper.getString(ctx, R.string.settings_autopower_restored_msg)
-        } else {
-            LocaleHelper.getString(ctx, R.string.settings_autopower_restore_failed)
+        viewModelScope.launch {
+            val restored = SystemPowerController.restoreAllManagedControls(ctx)
+            refreshAutoPowerState()
+            _autoPowerFeedback.value = if (restored) {
+                LocaleHelper.getString(ctx, R.string.settings_autopower_restored_msg)
+            } else {
+                LocaleHelper.getString(ctx, R.string.settings_autopower_restore_failed)
+            }
         }
     }
+
+    // --- Auto Deep Doze (Shizuku) ---
+
+    fun setAutoDeepDozeEnabled(enabled: Boolean) {
+        val ctx = getApplication<Application>()
+        SystemPowerController.setAutoDeepDozeEnabled(ctx, enabled)
+        if (!enabled) {
+            viewModelScope.launch {
+                SystemPowerController.unforceDeepDozeIfManaged(ctx)
+                refreshAutoPowerState()
+            }
+        }
+        _deepDozeFeedback.value = null
+        refreshAutoPowerState()
+    }
+
+    fun setDeepDozeDelayMinutes(minutes: Int) {
+        val ctx = getApplication<Application>()
+        SystemPowerController.setDeepDozeDelayMinutes(ctx, minutes)
+        _deepDozeFeedback.value = null
+        refreshAutoPowerState()
+    }
+
+    fun unforceDeepDozeNow() {
+        val ctx = getApplication<Application>()
+        viewModelScope.launch {
+            val ok = SystemPowerController.unforceDeepDozeIfManaged(ctx)
+            refreshAutoPowerState()
+            _deepDozeFeedback.value = if (ok) {
+                LocaleHelper.getString(ctx, R.string.settings_deepdoze_unforced_msg)
+            } else {
+                LocaleHelper.getString(ctx, R.string.settings_deepdoze_unforce_failed)
+            }
+        }
+    }
+
+    // --- Design Capacity & Updates ---
 
     fun updateDesignCapacityInput(value: String) {
         _designCapacity.value = value.filter { it.isDigit() }

@@ -253,4 +253,68 @@
     <string name="settings_btn_install_ready_apk">Pasang APK (v%1$s)</string>
     <string name="settings_install_perm_needed">Sila benarkan \'Pasang Aplikasi Sumber Luar\' untuk VoltPulse, kemudian tekan Pasang APK semula.</string>
     <string name="settings_apk_missing">Fail APK yang dimuat turun tidak ditemui. Sila muat turun kemas kini semula.</string>
+
+    <!-- Fasa 2B: Shizuku Super-Grant, Standby Booster, Pelaras Had, Kadar Segar Skrin & Auto Deep Doze -->
+    <string name="settings_perm_btn_super_grant">Super-Grant Semua (Shizuku)</string>
+    <string name="settings_perm_btn_super_granting">Meluluskan Semua…</string>
+    <string name="settings_perm_super_grant_success">Shizuku Super-Grant selesai (%1$d/4 kebenaran sistem teras aktif).</string>
+    <string name="settings_perm_super_grant_fail">Shizuku tidak sedia. Aktifkan servis Shizuku dan beri akses dahulu.</string>
+    <string name="settings_kernel_charge_type">Jenis Cas: %1$s</string>
+
+    <!-- Standby Booster (WRITE_SECURE_SETTINGS) -->
+    <string name="settings_standby_title">Standby Booster (Sistem)</string>
+    <string name="settings_standby_desc">Mengoptimumkan tetapan sistem Android melalui WRITE_SECURE_SETTINGS untuk mengurangkan bateri habis semasa skrin padam. Tetapan asal disimpan sebagai sandaran.</string>
+    <string name="settings_standby_badge_no_perm">PERLU KEBENARAN</string>
+    <string name="settings_standby_badge_optimal">%1$d/%2$d OPTIMUM</string>
+    <string name="settings_standby_badge_partial">%1$d/%2$d AKTIF</string>
+    <string name="settings_standby_item_wifi_scan">Matikan Imbasan Wi-Fi Latar Belakang</string>
+    <string name="settings_standby_item_ble_scan">Matikan Imbasan Bluetooth (BLE) Latar Belakang</string>
+    <string name="settings_standby_item_adaptive">Aktifkan Bateri Adaptif (Adaptive Battery)</string>
+    <string name="settings_standby_item_app_standby">Aktifkan Mod Sedia Aplikasi (App Standby)</string>
+    <string name="settings_standby_item_freezer">Aktifkan Pembeku Aplikasi Cache (App Freezer)</string>
+    <string name="settings_standby_status_on">OPTIMUM</string>
+    <string name="settings_standby_status_off">LALAI</string>
+    <string name="settings_standby_btn_apply">Optimumkan Mod Sedia</string>
+    <string name="settings_standby_btn_restore">Pulih Tetapan Asal</string>
+    <string name="settings_standby_applied_msg">Standby Booster diterapkan (%1$d/%2$d pengoptimuman sistem aktif).</string>
+    <string name="settings_standby_apply_failed">Gagal menerapkan Standby Booster. Semak kebenaran WRITE_SECURE_SETTINGS.</string>
+    <string name="settings_standby_restored_msg">Tetapan asal mod sedia sistem telah dipulihkan.</string>
+    <string name="settings_standby_restore_failed">Gagal memulihkan tetapan asal mod sedia.</string>
+
+    <!-- Kawalan Lanjutan Penjimatan Kuasa Automatik -->
+    <string name="settings_autopower_anim_title">Kurangkan Animasi Sistem (0.5x)</string>
+    <string name="settings_autopower_anim_desc">Menurunkan skala animasi melalui WRITE_SECURE_SETTINGS semasa aktif dan memulihkan kelajuan asal secara automatik.</string>
+    <string name="settings_autopower_refresh_title">Kadar Segar Dinamik (Jimat 60Hz)</string>
+    <string name="settings_autopower_refresh_desc_supported">Skrin dikesan: sehingga %1$dHz • Turun ke 60Hz semasa aktif &amp; pulih ke %1$dHz melalui Shizuku.</string>
+    <string name="settings_autopower_refresh_desc_60hz_only">Skrin dikesan: maksimum %1$dHz (sudah pada 60Hz).</string>
+    <string name="settings_autopower_refresh_shizuku_note">Memerlukan servis Shizuku aktif untuk menukar kadar segar skrin.</string>
+    <string name="settings_autopower_thresholds_show">Ubah Had Suhu, Bateri &amp; Cooldown</string>
+    <string name="settings_autopower_thresholds_hide">Sembunyikan Pelaras Had</string>
+    <string name="settings_autopower_threshold_overheat_trigger">Had Aktif Suhu Panas</string>
+    <string name="settings_autopower_threshold_overheat_restore">Had Pulih Suhu</string>
+    <string name="settings_autopower_threshold_lowbatt_trigger">Had Aktif Bateri Rendah</string>
+    <string name="settings_autopower_threshold_lowbatt_restore">Had Pulih Bateri</string>
+    <string name="settings_autopower_threshold_cooldown">Jarak Tindak (Cooldown)</string>
+    <string name="settings_autopower_threshold_minutes_fmt">%1$d min</string>
+    <string name="settings_autopower_btn_reset_defaults">Tetap Semula Lalai</string>
+    <string name="settings_autopower_reset_msg">Had Penjimatan Kuasa Automatik ditetapkan semula ke nilai lalai selamat.</string>
+    <string name="settings_autopower_active_layers_fmt">Lapisan aktif: %1$s</string>
+    <string name="settings_autopower_layer_low_power">Penjimat Bateri</string>
+    <string name="settings_autopower_layer_anim">Animasi 0.5x</string>
+    <string name="settings_autopower_layer_refresh">Had 60Hz</string>
+
+    <!-- Auto Deep Doze (Shizuku) -->
+    <string name="settings_deepdoze_title">Auto Deep Doze (Shizuku)</string>
+    <string name="settings_deepdoze_desc">Memaksa Android masuk ke mod Deep Idle selepas skrin padam (tidak mengecas) untuk menjimatkan bateri latar belakang, dan pulih serta-merta apabila skrin menyala atau dicas.</string>
+    <string name="settings_deepdoze_badge_no_shizuku">PERLU SHIZUKU</string>
+    <string name="settings_deepdoze_badge_off">DIMATIKAN</string>
+    <string name="settings_deepdoze_badge_forced">DEEP DOZE AKTIF</string>
+    <string name="settings_deepdoze_badge_standby">SEDIA MEMANTAU</string>
+    <string name="settings_deepdoze_enable_title">Aktifkan Auto Deep Doze</string>
+    <string name="settings_deepdoze_enable_desc">Aktif %1$d minit selepas skrin padam semasa tidak mengecas.</string>
+    <string name="settings_deepdoze_delay_label">Tempoh menunggu selepas skrin padam:</string>
+    <string name="settings_deepdoze_shizuku_hint">Aktifkan dan benarkan Shizuku di atas untuk menggunakan Auto Deep Doze.</string>
+    <string name="settings_deepdoze_btn_unforce">Keluar Deep Doze Sekarang</string>
+    <string name="settings_deepdoze_unforced_msg">Deep Doze telah dinyahaktifkan kembali ke mod biasa.</string>
+    <string name="settings_deepdoze_unforce_failed">Gagal menyahaktifkan Deep Doze. Semak status Shizuku.</string>
 </resources>

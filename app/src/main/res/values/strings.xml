@@ -253,4 +253,68 @@
     <string name="settings_btn_install_ready_apk">Install APK (v%1$s)</string>
     <string name="settings_install_perm_needed">Please allow \'Install Unknown Apps\' for VoltPulse, then tap Install APK again.</string>
     <string name="settings_apk_missing">Downloaded APK file not found. Please download the update again.</string>
+
+    <!-- Phase 2B: Shizuku Super-Grant, Standby Booster, Thresholds, Refresh Rate & Auto Deep Doze -->
+    <string name="settings_perm_btn_super_grant">Super-Grant All (Shizuku)</string>
+    <string name="settings_perm_btn_super_granting">Granting All…</string>
+    <string name="settings_perm_super_grant_success">Shizuku Super-Grant applied (%1$d/4 core system grants active).</string>
+    <string name="settings_perm_super_grant_fail">Shizuku is not ready. Start Shizuku service and grant access first.</string>
+    <string name="settings_kernel_charge_type">Charge Type: %1$s</string>
+
+    <!-- Standby Booster (WRITE_SECURE_SETTINGS) -->
+    <string name="settings_standby_title">Standby Booster (System)</string>
+    <string name="settings_standby_desc">Optimizes hidden Android system settings via WRITE_SECURE_SETTINGS to cut screen-off drain. Original values are backed up safely.</string>
+    <string name="settings_standby_badge_no_perm">PERMISSION NEEDED</string>
+    <string name="settings_standby_badge_optimal">%1$d/%2$d OPTIMAL</string>
+    <string name="settings_standby_badge_partial">%1$d/%2$d ACTIVE</string>
+    <string name="settings_standby_item_wifi_scan">Disable Background Wi-Fi Scanning</string>
+    <string name="settings_standby_item_ble_scan">Disable Background Bluetooth Scanning</string>
+    <string name="settings_standby_item_adaptive">Enable Adaptive Battery</string>
+    <string name="settings_standby_item_app_standby">Enable App Standby</string>
+    <string name="settings_standby_item_freezer">Enable Cached Apps Freezer</string>
+    <string name="settings_standby_status_on">OPTIMAL</string>
+    <string name="settings_standby_status_off">DEFAULT</string>
+    <string name="settings_standby_btn_apply">Optimize Standby Now</string>
+    <string name="settings_standby_btn_restore">Restore Defaults</string>
+    <string name="settings_standby_applied_msg">Standby Booster applied (%1$d/%2$d system optimizations active).</string>
+    <string name="settings_standby_apply_failed">Unable to apply Standby Booster. Check WRITE_SECURE_SETTINGS permission.</string>
+    <string name="settings_standby_restored_msg">Original system standby settings have been restored.</string>
+    <string name="settings_standby_restore_failed">Unable to restore original standby settings.</string>
+
+    <!-- Auto Power Saver Extended Controls -->
+    <string name="settings_autopower_anim_title">Reduce System Animations (0.5x)</string>
+    <string name="settings_autopower_anim_desc">Lowers animation scale via WRITE_SECURE_SETTINGS when active and restores your original speed automatically.</string>
+    <string name="settings_autopower_refresh_title">Dynamic Refresh Rate (60Hz Save)</string>
+    <string name="settings_autopower_refresh_desc_supported">Display detected: up to %1$dHz • Drops to 60Hz when active &amp; restores to %1$dHz via Shizuku.</string>
+    <string name="settings_autopower_refresh_desc_60hz_only">Display detected: %1$dHz max (already at 60Hz).</string>
+    <string name="settings_autopower_refresh_shizuku_note">Requires active Shizuku service to switch refresh rate.</string>
+    <string name="settings_autopower_thresholds_show">Customize Thresholds &amp; Cooldown</string>
+    <string name="settings_autopower_thresholds_hide">Hide Threshold Controls</string>
+    <string name="settings_autopower_threshold_overheat_trigger">Overheat Trigger</string>
+    <string name="settings_autopower_threshold_overheat_restore">Overheat Restore</string>
+    <string name="settings_autopower_threshold_lowbatt_trigger">Low Battery Trigger</string>
+    <string name="settings_autopower_threshold_lowbatt_restore">Low Battery Restore</string>
+    <string name="settings_autopower_threshold_cooldown">Action Cooldown</string>
+    <string name="settings_autopower_threshold_minutes_fmt">%1$d min</string>
+    <string name="settings_autopower_btn_reset_defaults">Reset Defaults</string>
+    <string name="settings_autopower_reset_msg">Auto Power Saver thresholds reset to safe defaults.</string>
+    <string name="settings_autopower_active_layers_fmt">Active layers: %1$s</string>
+    <string name="settings_autopower_layer_low_power">Battery Saver</string>
+    <string name="settings_autopower_layer_anim">Animations 0.5x</string>
+    <string name="settings_autopower_layer_refresh">60Hz Cap</string>
+
+    <!-- Auto Deep Doze (Shizuku) -->
+    <string name="settings_deepdoze_title">Auto Deep Doze (Shizuku)</string>
+    <string name="settings_deepdoze_desc">Forces Android into Deep Idle after the screen turns off (unplugged) to cut standby drain, and unforces immediately on screen-on or charging.</string>
+    <string name="settings_deepdoze_badge_no_shizuku">SHIZUKU NEEDED</string>
+    <string name="settings_deepdoze_badge_off">OFF</string>
+    <string name="settings_deepdoze_badge_forced">DEEP DOZE ACTIVE</string>
+    <string name="settings_deepdoze_badge_standby">STANDBY</string>
+    <string name="settings_deepdoze_enable_title">Enable Auto Deep Doze</string>
+    <string name="settings_deepdoze_enable_desc">Triggers %1$d min after screen turns off while unplugged.</string>
+    <string name="settings_deepdoze_delay_label">Screen-off delay before Deep Doze:</string>
+    <string name="settings_deepdoze_shizuku_hint">Start and grant Shizuku above to activate Auto Deep Doze.</string>
+    <string name="settings_deepdoze_btn_unforce">Exit Deep Doze Now</string>
+    <string name="settings_deepdoze_unforced_msg">Deep Doze has been released back to normal.</string>
+    <string name="settings_deepdoze_unforce_failed">Failed to release Deep Doze. Check Shizuku status.</string>
 </resources>

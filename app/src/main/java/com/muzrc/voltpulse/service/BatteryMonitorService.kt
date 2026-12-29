@@ -70,7 +70,9 @@ class BatteryMonitorService : Service() {
     private var pendingTransitionType: String? = null
     private var pendingTransitionStartSnapshot: BatteryTelemetrySnapshot? = null
     private var pendingConfirmJob: Job? = null
+    private var deepDozeScheduleJob: Job? = null
     private var lastTickWasScreenOn: Boolean = false
+    private var screenOffSinceTimestamp: Long = 0L
 
     private var lastSampleTimestamp: Long = 0L
     private var lastRecordedLevel: Int = -1
@@ -79,10 +81,35 @@ class BatteryMonitorService : Service() {
     private val systemEventReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
-                Intent.ACTION_POWER_CONNECTED,
-                Intent.ACTION_POWER_DISCONNECTED,
-                Intent.ACTION_SCREEN_ON,
                 Intent.ACTION_SCREEN_OFF -> {
+                    screenOffSinceTimestamp = System.currentTimeMillis()
+                    scheduleDeepDozeCheck()
+                    serviceScope.launch {
+                        processTelemetryTick(forceRecord = true)
+                    }
+                }
+                Intent.ACTION_SCREEN_ON -> {
+                    screenOffSinceTimestamp = 0L
+                    deepDozeScheduleJob?.cancel()
+                    deepDozeScheduleJob = null
+                    serviceScope.launch {
+                        SystemPowerController.unforceDeepDozeIfManaged(this@BatteryMonitorService)
+                        processTelemetryTick(forceRecord = true)
+                    }
+                }
+                Intent.ACTION_POWER_CONNECTED -> {
+                    deepDozeScheduleJob?.cancel()
+                    deepDozeScheduleJob = null
+                    serviceScope.launch {
+                        SystemPowerController.unforceDeepDozeIfManaged(this@BatteryMonitorService)
+                        processTelemetryTick(forceRecord = true)
+                    }
+                }
+                Intent.ACTION_POWER_DISCONNECTED -> {
+                    if (!powerManager.isInteractive) {
+                        screenOffSinceTimestamp = System.currentTimeMillis()
+                        scheduleDeepDozeCheck()
+                    }
                     serviceScope.launch {
                         processTelemetryTick(forceRecord = true)
                     }
@@ -105,6 +132,7 @@ class BatteryMonitorService : Service() {
         telemetryManager = BatteryTelemetryManager(this)
         powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         lastTickWasScreenOn = powerManager.isInteractive
+        screenOffSinceTimestamp = if (lastTickWasScreenOn) 0L else System.currentTimeMillis()
 
         createNotificationChannel()
         startForegroundCompat(buildNotification(telemetryManager.readCurrentSnapshot()))
@@ -137,9 +165,11 @@ class BatteryMonitorService : Service() {
         } catch (_: IllegalArgumentException) {
         }
         pendingConfirmJob?.cancel()
+        deepDozeScheduleJob?.cancel()
         samplingJob?.cancel()
         serviceScope.launch {
             tickMutex.withLock {
+                SystemPowerController.unforceDeepDozeIfManaged(this@BatteryMonitorService)
                 flushBufferToDatabase()
             }
             serviceScope.cancel()
@@ -154,6 +184,18 @@ class BatteryMonitorService : Service() {
             0
         }
         ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, serviceType)
+    }
+
+    private fun scheduleDeepDozeCheck() {
+        deepDozeScheduleJob?.cancel()
+        val config = SystemPowerController.getConfig(this)
+        if (!config.autoDeepDozeEnabled) return
+
+        val delayMs = (config.deepDozeDelayMinutes.coerceIn(2, 30) * 60_000L) + 1_500L
+        deepDozeScheduleJob = serviceScope.launch {
+            delay(delayMs)
+            processTelemetryTick(forceRecord = false)
+        }
     }
 
     private fun startAdaptiveSamplingLoop() {
@@ -172,10 +214,17 @@ class BatteryMonitorService : Service() {
             val snapshot = telemetryManager.readCurrentSnapshot()
             val now = snapshot.timestamp
 
+            if (snapshot.isScreenOn) {
+                screenOffSinceTimestamp = 0L
+            } else if (screenOffSinceTimestamp == 0L) {
+                screenOffSinceTimestamp = now
+            }
+
             ensureSessionInitializedLocked(now)
             updateForegroundNotification(snapshot)
             handleSessionTransitionLocked(snapshot)
             SystemPowerController.evaluateTelemetry(this, snapshot)
+            SystemPowerController.evaluateShizukuAutomations(this, snapshot, screenOffSinceTimestamp)
 
             val elapsedSinceLast = now - lastSampleTimestamp
             val levelChanged = snapshot.level != lastRecordedLevel
