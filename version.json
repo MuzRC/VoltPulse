@@ -1,6 +1,6 @@
 {
-  "latestVersion": "1.0.32",
-  "versionCode": 32,
-  "releaseNotes": "Fasa C: UI Penjimatan Kuasa Automatik, kebenaran ke-5, dwibahasa & auto-run workflow",
-  "downloadUrl": "https://github.com/MuzRC/VoltPulse/releases/download/v1.0.32/VoltPulse-v1.0.32-signed.apk"
+  "latestVersion": "1.0.34",
+  "versionCode": 34,
+  "releaseNotes": "Fix duplicate micro sessions, auto cleanup, and add Time Since Unplugged card on Dashboard",
+  "downloadUrl": "https://github.com/MuzRC/VoltPulse/releases/download/v1.0.34/VoltPulse-v1.0.34-signed.apk"
 }
