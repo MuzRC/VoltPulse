@@ -163,7 +163,7 @@ object ShizukuBridge {
         if (!isReady(context)) return KernelBatteryHardwareInfo()
 
         val cmd = listOf(
-            "read_first() { for f in "\$@"; do if [ -r "\$f" ]; then v=\$(cat "\$f" 2>/dev/null | head -n 1); if [ -n "\$v" ]; then echo "\$v"; return 0; fi; fi; done; echo -1; }",
+            "read_first() { for f in \"\$@\"; do if [ -r \"\$f\" ]; then v=\$(cat \"\$f\" 2>/dev/null | head -n 1); if [ -n \"\$v\" ]; then echo \"\$v\"; return 0; fi; fi; done; echo -1; }",
             "read_first /sys/class/power_supply/battery/charge_full /sys/class/power_supply/bms/charge_full /sys/class/power_supply/qcom-battery/charge_full /sys/class/power_supply/max170xx_battery/charge_full /sys/class/power_supply/battery/batt_full_capacity",
             "echo '---'",
             "read_first /sys/class/power_supply/battery/charge_full_design /sys/class/power_supply/bms/charge_full_design /sys/class/power_supply/qcom-battery/charge_full_design /sys/class/power_supply/max170xx_battery/charge_full_design",
@@ -177,8 +177,7 @@ object ShizukuBridge {
             "read_first /sys/class/power_supply/battery/charge_type /sys/class/power_supply/usb/real_type",
             "echo '---'",
             "dumpsys battery 2>/dev/null | grep -iE 'cycle|counter' || true"
-        ).joinToString("
-")
+        ).joinToString("\n")
 
         val raw = execShell(cmd) ?: return KernelBatteryHardwareInfo()
         val parts = raw.split("---").map { it.trim() }
@@ -197,7 +196,7 @@ object ShizukuBridge {
         val designMah = normalizeUahToMah(designRaw)
         var cycles = cycleRaw.takeIf { it >= 0 }
         if (cycles == null && dumpsysExtra.isNotBlank()) {
-            val m = Pattern.compile("cycle\s*count\s*:\s*(\d+)", Pattern.CASE_INSENSITIVE)
+            val m = Pattern.compile("cycle\\s*count\\s*:\\s*(\\d+)", Pattern.CASE_INSENSITIVE)
                 .matcher(dumpsysExtra)
             if (m.find()) {
                 cycles = m.group(1)?.toIntOrNull()?.takeIf { it >= 0 }
@@ -253,7 +252,7 @@ object ShizukuBridge {
 
         val lines = output.lines()
         var inPowerSection = false
-        val uidPattern = Pattern.compile("^\s*Uid\s+([a-zA-Z0-9_]+):\s+([0-9.]+)")
+        val uidPattern = Pattern.compile("^\\s*Uid\\s+([a-zA-Z0-9_]+):\\s+([0-9.]+)")
 
         for (line in lines) {
             if (line.contains("Estimated power use (mAh):")) {
@@ -261,7 +260,7 @@ object ShizukuBridge {
                 continue
             }
             if (inPowerSection) {
-                if (line.isBlank() || (!line.startsWith(" ") && !line.startsWith("	"))) {
+                if (line.isBlank() || (!line.startsWith(" ") && !line.startsWith("\t"))) {
                     if (resultMap.isNotEmpty()) break
                     continue
                 }
@@ -291,7 +290,7 @@ object ShizukuBridge {
         val clean = uidStr.trim().lowercase(Locale.US)
         clean.toIntOrNull()?.let { return it }
 
-        val match = Pattern.compile("^u(\d+)a(\d+)$").matcher(clean)
+        val match = Pattern.compile("^u(\\d+)a(\\d+)$").matcher(clean)
         if (match.find()) {
             val userId = match.group(1)?.toIntOrNull() ?: 0
             val appId = match.group(2)?.toIntOrNull() ?: return null
