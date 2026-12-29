@@ -55,6 +55,14 @@ data class AutoPowerSaverConfig(
     val deepDozeDelayMinutes: Int = SystemPowerController.DEFAULT_DEEP_DOZE_DELAY_MINUTES
 )
 
+
+data class ChargeAlertConfig(
+    val chargeLimitEnabled: Boolean = false,
+    val chargeLimitPercent: Int = SystemPowerController.DEFAULT_CHARGE_LIMIT_PCT,
+    val chargeTempAlertEnabled: Boolean = true,
+    val chargeTempAlertC: Float = SystemPowerController.DEFAULT_CHARGE_TEMP_ALERT_C
+)
+
 data class AutoPowerSaverState(
     val hasPermission: Boolean = false,
     val systemLowPowerActive: Boolean = false,
@@ -122,6 +130,14 @@ object SystemPowerController {
     private const val KEY_ORIG_ADAPTIVE_BATT = "orig_adaptive_battery"
     private const val KEY_ORIG_APP_STANDBY = "orig_app_standby"
     private const val KEY_ORIG_FREEZER = "orig_cached_apps_freezer"
+
+    private const val KEY_CHARGE_LIMIT_ENABLED = "charge_limit_alert_enabled"
+    private const val KEY_CHARGE_LIMIT_PCT = "charge_limit_alert_pct"
+    private const val KEY_CHARGE_TEMP_ALERT_ENABLED = "charge_temp_alert_enabled"
+    private const val KEY_CHARGE_TEMP_ALERT_C = "charge_temp_alert_c"
+
+    const val DEFAULT_CHARGE_LIMIT_PCT = 85
+    const val DEFAULT_CHARGE_TEMP_ALERT_C = 40.0f
 
     const val DEFAULT_OVERHEAT_TRIGGER_C = 42.0f
     const val DEFAULT_OVERHEAT_RESTORE_C = 38.5f
@@ -309,6 +325,53 @@ object SystemPowerController {
     @Synchronized
     fun setCooldownMinutes(context: Context, minutes: Int) {
         saveConfig(context, getConfig(context).copy(cooldownMinutes = minutes))
+    }
+
+
+    // --- Konfigurasi Amaran Had Cas & Suhu Cas Pintar ---
+
+    fun getChargeAlertConfig(context: Context): ChargeAlertConfig {
+        val p = prefs(context)
+        val limitPct = p.getInt(KEY_CHARGE_LIMIT_PCT, DEFAULT_CHARGE_LIMIT_PCT).coerceIn(70, 100)
+        val tempAlertC = p.getFloat(KEY_CHARGE_TEMP_ALERT_C, DEFAULT_CHARGE_TEMP_ALERT_C).coerceIn(36.0f, 46.0f)
+        return ChargeAlertConfig(
+            chargeLimitEnabled = p.getBoolean(KEY_CHARGE_LIMIT_ENABLED, false),
+            chargeLimitPercent = limitPct,
+            chargeTempAlertEnabled = p.getBoolean(KEY_CHARGE_TEMP_ALERT_ENABLED, true),
+            chargeTempAlertC = tempAlertC
+        )
+    }
+
+    @Synchronized
+    fun saveChargeAlertConfig(context: Context, config: ChargeAlertConfig) {
+        val safeLimit = config.chargeLimitPercent.coerceIn(70, 100)
+        val safeTemp = config.chargeTempAlertC.coerceIn(36.0f, 46.0f)
+        prefs(context).edit()
+            .putBoolean(KEY_CHARGE_LIMIT_ENABLED, config.chargeLimitEnabled)
+            .putInt(KEY_CHARGE_LIMIT_PCT, safeLimit)
+            .putBoolean(KEY_CHARGE_TEMP_ALERT_ENABLED, config.chargeTempAlertEnabled)
+            .putFloat(KEY_CHARGE_TEMP_ALERT_C, safeTemp)
+            .apply()
+    }
+
+    @Synchronized
+    fun setChargeLimitEnabled(context: Context, enabled: Boolean) {
+        saveChargeAlertConfig(context, getChargeAlertConfig(context).copy(chargeLimitEnabled = enabled))
+    }
+
+    @Synchronized
+    fun setChargeLimitPercent(context: Context, percent: Int) {
+        saveChargeAlertConfig(context, getChargeAlertConfig(context).copy(chargeLimitPercent = percent))
+    }
+
+    @Synchronized
+    fun setChargeTempAlertEnabled(context: Context, enabled: Boolean) {
+        saveChargeAlertConfig(context, getChargeAlertConfig(context).copy(chargeTempAlertEnabled = enabled))
+    }
+
+    @Synchronized
+    fun setChargeTempAlertC(context: Context, tempC: Float) {
+        saveChargeAlertConfig(context, getChargeAlertConfig(context).copy(chargeTempAlertC = tempC))
     }
 
     fun readStandbyBoosterStatus(context: Context): StandbyBoosterStatus {

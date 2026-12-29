@@ -65,6 +65,7 @@ import com.muzrc.voltpulse.core.locale.LocaleHelper
 import com.muzrc.voltpulse.core.power.AutoPowerSaverConfig
 import com.muzrc.voltpulse.core.power.AutoPowerSaverReason
 import com.muzrc.voltpulse.core.power.AutoPowerSaverState
+import com.muzrc.voltpulse.core.power.ChargeAlertConfig
 import com.muzrc.voltpulse.core.power.StandbyBoosterStatus
 import com.muzrc.voltpulse.core.shizuku.ShizukuStatus
 import com.muzrc.voltpulse.core.updater.DownloadStatus
@@ -105,6 +106,8 @@ fun SettingsScreen(
     val statusMessage by viewModel.updateStatusMessage.collectAsState()
     val availableUpdate by viewModel.availableUpdate.collectAsState()
     val isChecking by viewModel.isCheckingUpdate.collectAsState()
+    val chargeAlertConfig by viewModel.chargeAlertConfig.collectAsState()
+    val isInstallingViaShizuku by viewModel.isInstallingViaShizuku.collectAsState()
     val downloadState by viewModel.downloadState.collectAsState()
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -137,7 +140,10 @@ fun SettingsScreen(
             onDismiss = { viewModel.dismissUpdateDialog() },
             onConfirmDownload = { viewModel.startUpdateDownload(updateInfo) },
             onCancelDownload = { viewModel.cancelUpdateDownload() },
-            onInstallApk = { viewModel.installDownloadedApk() }
+            onInstallApk = { viewModel.installDownloadedApk() },
+            isShizukuReady = shizukuStatus == ShizukuStatus.READY,
+            isInstallingViaShizuku = isInstallingViaShizuku,
+            onInstallViaShizuku = { viewModel.installDownloadedApkViaShizuku() }
         )
     }
 
@@ -386,6 +392,17 @@ fun SettingsScreen(
         }
 
         item {
+            SmartChargeAlertCard(
+                config = chargeAlertConfig,
+                notificationGranted = permissionsState.notificationGranted,
+                onToggleLimit = { viewModel.setChargeLimitEnabled(it) },
+                onSelectLimitPercent = { viewModel.setChargeLimitPercent(it) },
+                onToggleTempAlert = { viewModel.setChargeTempAlertEnabled(it) },
+                onAdjustTempAlert = { viewModel.adjustChargeTempAlertC(it) }
+            )
+        }
+
+        item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -563,21 +580,61 @@ fun SettingsScreen(
 
                     if (isReadyToInstall) {
                         Spacer(modifier = Modifier.height(10.dp))
-                        Button(
-                            onClick = { viewModel.installDownloadedApk() },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = ChargeGreen,
-                                contentColor = AmoledBlack
-                            )
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    R.string.settings_btn_install_ready_apk,
-                                    downloadState.version
-                                ),
-                                fontWeight = FontWeight.Bold
-                            )
+                        if (shizukuStatus == ShizukuStatus.READY) {
+                            Button(
+                                onClick = { viewModel.installDownloadedApkViaShizuku() },
+                                enabled = !isInstallingViaShizuku,
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ElectricCyan,
+                                    contentColor = AmoledBlack
+                                )
+                            ) {
+                                Text(
+                                    text = if (isInstallingViaShizuku) {
+                                        stringResource(R.string.update_dialog_shizuku_installing)
+                                    } else {
+                                        stringResource(
+                                            R.string.settings_btn_install_shizuku_apk,
+                                            downloadState.version
+                                        )
+                                    },
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedButton(
+                                onClick = { viewModel.installDownloadedApk() },
+                                enabled = !isInstallingViaShizuku,
+                                modifier = Modifier.fillMaxWidth(),
+                                border = BorderStroke(1.dp, ChargeGreen)
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.settings_btn_install_ready_apk,
+                                        downloadState.version
+                                    ),
+                                    color = ChargeGreen,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        } else {
+                            Button(
+                                onClick = { viewModel.installDownloadedApk() },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ChargeGreen,
+                                    contentColor = AmoledBlack
+                                )
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.settings_btn_install_ready_apk,
+                                        downloadState.version
+                                    ),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
 
@@ -1421,6 +1478,179 @@ private fun AutoDeepDozeCard(
                     color = ChargeGreen
                 )
             }
+        }
+    }
+}
+
+
+@Composable
+private fun SmartChargeAlertCard(
+    config: ChargeAlertConfig,
+    notificationGranted: Boolean,
+    onToggleLimit: (Boolean) -> Unit,
+    onSelectLimitPercent: (Int) -> Unit,
+    onToggleTempAlert: (Boolean) -> Unit,
+    onAdjustTempAlert: (Float) -> Unit
+) {
+    val isAnyEnabled = config.chargeLimitEnabled || config.chargeTempAlertEnabled
+    val (badgeText, badgeColor) = when {
+        !notificationGranted -> stringResource(R.string.settings_charge_alert_badge_no_notif) to DischargeAmber
+        config.chargeLimitEnabled -> stringResource(R.string.settings_charge_alert_badge_active, config.chargeLimitPercent) to ChargeGreen
+        config.chargeTempAlertEnabled -> stringResource(R.string.settings_charge_alert_badge_temp_only) to ElectricCyan
+        else -> stringResource(R.string.settings_charge_alert_badge_off) to TextSecondary
+    }
+
+    val switchColors = SwitchDefaults.colors(
+        checkedThumbColor = AmoledBlack,
+        checkedTrackColor = ChargeGreen,
+        uncheckedThumbColor = TextSecondary,
+        uncheckedTrackColor = DarkOutline
+    )
+
+    val tempText = String.format(Locale.US, "%.1f", config.chargeTempAlertC)
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = DarkSurface),
+        border = BorderStroke(
+            1.dp,
+            if (isAnyEnabled && notificationGranted) ChargeGreen.copy(alpha = 0.45f) else DarkOutline
+        )
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_charge_alert_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = badgeColor.copy(alpha = 0.16f)
+                ) {
+                    Text(
+                        text = badgeText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = badgeColor,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.settings_charge_alert_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary
+            )
+
+            if (!notificationGranted) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.settings_charge_alert_notif_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = DischargeAmber
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+            HorizontalDivider(color = DarkOutline)
+
+            SwitchSettingRow(
+                title = stringResource(R.string.settings_charge_limit_enable_title),
+                description = stringResource(R.string.settings_charge_limit_enable_desc, config.chargeLimitPercent),
+                checked = config.chargeLimitEnabled,
+                enabled = true,
+                switchColors = switchColors,
+                onCheckedChange = onToggleLimit
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.settings_charge_limit_target_label),
+                style = MaterialTheme.typography.labelSmall,
+                color = TextSecondary
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+
+            val limitOptions = listOf(80, 85, 90, 95)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                limitOptions.forEach { pct ->
+                    val selected = config.chargeLimitPercent == pct
+                    val chipText = "$pct%"
+                    if (selected) {
+                        Button(
+                            onClick = {},
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ChargeGreen,
+                                contentColor = AmoledBlack
+                            )
+                        ) {
+                            Text(
+                                text = chipText,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = { onSelectLimitPercent(pct) },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                            border = BorderStroke(1.dp, DarkOutline)
+                        ) {
+                            Text(
+                                text = chipText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextPrimary,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+            HorizontalDivider(color = DarkOutline)
+
+            SwitchSettingRow(
+                title = stringResource(R.string.settings_charge_temp_enable_title),
+                description = stringResource(R.string.settings_charge_temp_enable_desc, tempText),
+                checked = config.chargeTempAlertEnabled,
+                enabled = true,
+                switchColors = switchColors,
+                onCheckedChange = onToggleTempAlert
+            )
+
+            if (config.chargeTempAlertEnabled) {
+                ThresholdStepperRow(
+                    label = stringResource(R.string.settings_charge_temp_limit_label),
+                    valueText = "${tempText}°C",
+                    onDecrement = { onAdjustTempAlert(-0.5f) },
+                    onIncrement = { onAdjustTempAlert(0.5f) }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.settings_charge_alert_nonroot_note),
+                style = MaterialTheme.typography.labelSmall,
+                color = TextSecondary
+            )
         }
     }
 }

@@ -39,7 +39,10 @@ fun UpdateDialog(
     onDismiss: () -> Unit,
     onConfirmDownload: () -> Unit,
     onCancelDownload: () -> Unit,
-    onInstallApk: () -> Unit
+    onInstallApk: () -> Unit,
+    isShizukuReady: Boolean = false,
+    isInstallingViaShizuku: Boolean = false,
+    onInstallViaShizuku: (() -> Unit)? = null
 ) {
     val isThisVersion = downloadState.version.isBlank() || downloadState.version == updateInfo.latestVersion
     val activeStatus = if (isThisVersion) downloadState.status else DownloadStatus.IDLE
@@ -112,21 +115,60 @@ fun UpdateDialog(
 
                     DownloadStatus.COMPLETED -> {
                         Spacer(modifier = Modifier.height(16.dp))
-                        LinearProgressIndicator(
-                            progress = { 1f },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp),
-                            color = ChargeGreen,
-                            trackColor = DarkOutline
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = stringResource(R.string.update_dialog_download_complete),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = ChargeGreen,
-                            fontWeight = FontWeight.Bold
-                        )
+                        if (isInstallingViaShizuku) {
+                            LinearProgressIndicator(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp),
+                                color = ElectricCyan,
+                                trackColor = DarkOutline
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = stringResource(R.string.update_dialog_shizuku_installing),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = ElectricCyan,
+                                fontWeight = FontWeight.Bold
+                            )
+                        } else {
+                            LinearProgressIndicator(
+                                progress = { 1f },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp),
+                                color = ChargeGreen,
+                                trackColor = DarkOutline
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = stringResource(R.string.update_dialog_download_complete),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = ChargeGreen,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        if (isShizukuReady && onInstallViaShizuku != null) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Button(
+                                onClick = onInstallViaShizuku,
+                                enabled = !isInstallingViaShizuku,
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ElectricCyan,
+                                    contentColor = AmoledBlack
+                                )
+                            ) {
+                                Text(
+                                    text = if (isInstallingViaShizuku) {
+                                        stringResource(R.string.update_dialog_shizuku_installing)
+                                    } else {
+                                        stringResource(R.string.update_dialog_btn_install_shizuku)
+                                    },
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
                     }
 
                     DownloadStatus.FAILED -> {
@@ -165,6 +207,7 @@ fun UpdateDialog(
                 DownloadStatus.COMPLETED -> {
                     Button(
                         onClick = onInstallApk,
+                        enabled = !isInstallingViaShizuku,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = ChargeGreen,
                             contentColor = AmoledBlack
@@ -212,7 +255,7 @@ fun UpdateDialog(
                 }
 
                 DownloadStatus.COMPLETED -> {
-                    TextButton(onClick = onDismiss) {
+                    TextButton(onClick = onDismiss, enabled = !isInstallingViaShizuku) {
                         Text(stringResource(R.string.update_dialog_btn_close), color = TextSecondary)
                     }
                 }

@@ -45,6 +45,10 @@ class BatteryMonitorService : Service() {
     companion object {
         const val CHANNEL_ID = "voltpulse_telemetry_channel"
         const val NOTIFICATION_ID = 1001
+        const val ALERT_CHANNEL_ID = "voltpulse_charge_alerts_channel"
+        const val CHARGE_LIMIT_NOTIFICATION_ID = 1002
+        const val CHARGE_TEMP_NOTIFICATION_ID = 1003
+        private const val CHARGE_TEMP_ALERT_COOLDOWN_MS = 10 * 60_000L
         private const val BUFFER_FLUSH_SIZE = 15
 
         // Penapisan debounce & sesi mikro untuk elak sesi berganda semasa handshake pengecas
@@ -73,6 +77,9 @@ class BatteryMonitorService : Service() {
     private var deepDozeScheduleJob: Job? = null
     private var lastTickWasScreenOn: Boolean = false
     private var screenOffSinceTimestamp: Long = 0L
+    private var chargeLimitAlertSent: Boolean = false
+    private var lastChargeLimitPercentNotified: Int = -1
+    private var lastChargeTempAlertTimestamp: Long = 0L
 
     private var lastSampleTimestamp: Long = 0L
     private var lastRecordedLevel: Int = -1
@@ -225,6 +232,7 @@ class BatteryMonitorService : Service() {
             handleSessionTransitionLocked(snapshot)
             SystemPowerController.evaluateTelemetry(this, snapshot)
             SystemPowerController.evaluateShizukuAutomations(this, snapshot, screenOffSinceTimestamp)
+            evaluateChargeAlertsLocked(snapshot)
 
             val elapsedSinceLast = now - lastSampleTimestamp
             val levelChanged = snapshot.level != lastRecordedLevel
@@ -476,9 +484,141 @@ class BatteryMonitorService : Service() {
                 description = channelDesc
                 setShowBadge(false)
             }
+            val alertChannelName = LocaleHelper.getString(this, R.string.notif_alert_channel_name)
+            val alertChannelDesc = LocaleHelper.getString(this, R.string.notif_alert_channel_desc)
+            val alertChannel = NotificationChannel(
+                ALERT_CHANNEL_ID,
+                alertChannelName,
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = alertChannelDesc
+                enableVibration(true)
+            }
+
             val manager = getSystemService(NotificationManager::class.java)
             manager.createNotificationChannel(channel)
+            manager.createNotificationChannel(alertChannel)
         }
+    }
+
+    private fun evaluateChargeAlertsLocked(snapshot: BatteryTelemetrySnapshot) {
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        if (!snapshot.isCharging) {
+            if (chargeLimitAlertSent || lastChargeTempAlertTimestamp > 0L) {
+                manager.cancel(CHARGE_LIMIT_NOTIFICATION_ID)
+                manager.cancel(CHARGE_TEMP_NOTIFICATION_ID)
+            }
+            chargeLimitAlertSent = false
+            lastChargeLimitPercentNotified = -1
+            lastChargeTempAlertTimestamp = 0L
+            return
+        }
+
+        val alertConfig = SystemPowerController.getChargeAlertConfig(this)
+        val now = snapshot.timestamp.takeIf { it > 0L } ?: System.currentTimeMillis()
+        val tempText = String.format(Locale.US, "%.1f", snapshot.temperatureC)
+
+        // 1. Amaran Had Cas Pintar (cth. 80% / 85% / 90% / 95%)
+        if (!alertConfig.chargeLimitEnabled) {
+            if (chargeLimitAlertSent) {
+                manager.cancel(CHARGE_LIMIT_NOTIFICATION_ID)
+            }
+            chargeLimitAlertSent = false
+            lastChargeLimitPercentNotified = -1
+        } else {
+            if (lastChargeLimitPercentNotified != -1 &&
+                lastChargeLimitPercentNotified != alertConfig.chargeLimitPercent
+            ) {
+                chargeLimitAlertSent = false
+            }
+
+            if (snapshot.level >= alertConfig.chargeLimitPercent) {
+                if (!chargeLimitAlertSent) {
+                    chargeLimitAlertSent = true
+                    lastChargeLimitPercentNotified = alertConfig.chargeLimitPercent
+                    val title = LocaleHelper.getString(
+                        this,
+                        R.string.notif_charge_limit_title,
+                        snapshot.level
+                    )
+                    val body = LocaleHelper.getString(
+                        this,
+                        R.string.notif_charge_limit_body,
+                        alertConfig.chargeLimitPercent,
+                        tempText
+                    )
+                    postChargeAlertNotification(
+                        manager = manager,
+                        notificationId = CHARGE_LIMIT_NOTIFICATION_ID,
+                        title = title,
+                        body = body
+                    )
+                }
+            } else if (snapshot.level <= (alertConfig.chargeLimitPercent - 3)) {
+                chargeLimitAlertSent = false
+                manager.cancel(CHARGE_LIMIT_NOTIFICATION_ID)
+            }
+        }
+
+        // 2. Amaran Suhu Tinggi Semasa Mengecas
+        if (!alertConfig.chargeTempAlertEnabled) {
+            manager.cancel(CHARGE_TEMP_NOTIFICATION_ID)
+            lastChargeTempAlertTimestamp = 0L
+        } else if (snapshot.temperatureC >= alertConfig.chargeTempAlertC) {
+            if (lastChargeTempAlertTimestamp == 0L ||
+                (now - lastChargeTempAlertTimestamp) >= CHARGE_TEMP_ALERT_COOLDOWN_MS
+            ) {
+                lastChargeTempAlertTimestamp = now
+                val title = LocaleHelper.getString(
+                    this,
+                    R.string.notif_charge_temp_title,
+                    tempText
+                )
+                val body = LocaleHelper.getString(
+                    this,
+                    R.string.notif_charge_temp_body,
+                    tempText,
+                    snapshot.level
+                )
+                postChargeAlertNotification(
+                    manager = manager,
+                    notificationId = CHARGE_TEMP_NOTIFICATION_ID,
+                    title = title,
+                    body = body
+                )
+            }
+        } else if (snapshot.temperatureC <= (alertConfig.chargeTempAlertC - 2.0f)) {
+            manager.cancel(CHARGE_TEMP_NOTIFICATION_ID)
+        }
+    }
+
+    private fun postChargeAlertNotification(
+        manager: NotificationManager,
+        notificationId: Int,
+        title: String,
+        body: String
+    ) {
+        val openAppIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            this,
+            notificationId,
+            openAppIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val alertNotification = NotificationCompat.Builder(this, ALERT_CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+
+        manager.notify(notificationId, alertNotification)
     }
 
     private fun updateForegroundNotification(snapshot: BatteryTelemetrySnapshot) {

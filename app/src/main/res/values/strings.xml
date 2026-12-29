@@ -317,4 +317,55 @@
     <string name="settings_deepdoze_btn_unforce">Exit Deep Doze Now</string>
     <string name="settings_deepdoze_unforced_msg">Deep Doze has been released back to normal.</string>
     <string name="settings_deepdoze_unforce_failed">Failed to release Deep Doze. Check Shizuku status.</string>
+
+    <!-- Phase 3A: Advanced App Controls via Shizuku -->
+    <string name="apps_shizuku_controls_title">SHIZUKU ADVANCED CONTROLS</string>
+    <string name="apps_shizuku_status_loading">Checking system restriction status…</string>
+    <string name="apps_shizuku_status_bg">Background: %1$s</string>
+    <string name="apps_shizuku_status_wakelock">Wake Lock: %1$s</string>
+    <string name="apps_shizuku_status_bucket">Bucket: %1$s</string>
+    <string name="apps_shizuku_state_restricted">Restricted</string>
+    <string name="apps_shizuku_state_blocked">Blocked</string>
+    <string name="apps_shizuku_state_normal">Normal</string>
+    <string name="apps_shizuku_state_unknown">--</string>
+    <string name="apps_btn_block_wakelock">Block Wake Lock (Shizuku)</string>
+    <string name="apps_btn_standby_bucket">Set Restricted Standby Bucket</string>
+    <string name="apps_btn_unrestrict_shizuku">Restore / Unrestrict App</string>
+    <string name="apps_shizuku_wakelock_success">Blocked WAKE_LOCK for %1$s via Shizuku.</string>
+    <string name="apps_shizuku_wakelock_fail">Failed to block WAKE_LOCK for %1$s. Ensure Shizuku is active.</string>
+    <string name="apps_shizuku_bucket_success">Set standby bucket for %1$s to Restricted/Rare.</string>
+    <string name="apps_shizuku_bucket_fail">Failed to change standby bucket for %1$s. Ensure Shizuku is active.</string>
+    <string name="apps_shizuku_unrestrict_success">Restored normal background, wake lock &amp; active bucket for %1$s.</string>
+    <string name="apps_shizuku_unrestrict_fail">Failed to restore %1$s via Shizuku.</string>
+
+    <!-- Phase 3B: Smart Charge Limit & Thermal Alerts + Shizuku Fast APK Installer -->
+    <string name="notif_alert_channel_name">Charge Limit &amp; Thermal Alerts</string>
+    <string name="notif_alert_channel_desc">High-priority alerts when battery reaches your target charge limit or gets too warm while charging.</string>
+    <string name="notif_charge_limit_title">Charge Limit Reached (%1$d%%)</string>
+    <string name="notif_charge_limit_body">Battery reached your %1$d%% limit (%2$s°C). Unplug charger to preserve long-term battery health.</string>
+    <string name="notif_charge_temp_title">High Charging Temperature (%1$s°C)</string>
+    <string name="notif_charge_temp_body">Battery is charging at %1$s°C (%2$d%%). Consider unplugging briefly or improving airflow.</string>
+
+    <string name="settings_charge_alert_title">Smart Charge Limit &amp; Thermal Alerts</string>
+    <string name="settings_charge_alert_desc">Notifies you immediately when battery hits your target charge limit or heats up during charging.</string>
+    <string name="settings_charge_alert_badge_no_notif">NOTIF NEEDED</string>
+    <string name="settings_charge_alert_badge_active">LIMIT %1$d%%</string>
+    <string name="settings_charge_alert_badge_temp_only">TEMP ALERT</string>
+    <string name="settings_charge_alert_badge_off">OFF</string>
+    <string name="settings_charge_alert_notif_hint">Grant Notifications permission above so charge alerts can ring and appear.</string>
+    <string name="settings_charge_limit_enable_title">Enable Charge Limit Alert</string>
+    <string name="settings_charge_limit_enable_desc">Alerts once when charging reaches %1$d%%.</string>
+    <string name="settings_charge_limit_target_label">Target charge limit:</string>
+    <string name="settings_charge_temp_enable_title">Charging Overheat Alert</string>
+    <string name="settings_charge_temp_enable_desc">Alerts while charging if cell temp reaches ≥ %1$s°C.</string>
+    <string name="settings_charge_temp_limit_label">Charging Temp Alert Threshold</string>
+    <string name="settings_charge_alert_nonroot_note">Note: Without root, Android blocks hardware charge cut-off; smart alerts remind you right on time to unplug safely.</string>
+
+    <string name="updater_shizuku_not_ready">Shizuku service is not active or not granted.</string>
+    <string name="updater_shizuku_install_failed_generic">Shizuku APK install failed. Use the standard Install APK button instead.</string>
+    <string name="update_dialog_btn_install_shizuku">Fast Install via Shizuku</string>
+    <string name="update_dialog_shizuku_installing">Installing via Shizuku…</string>
+    <string name="settings_btn_install_shizuku_apk">Fast Install via Shizuku (v%1$s)</string>
+    <string name="settings_shizuku_install_success">VoltPulse v%1$s installed via Shizuku.</string>
+    <string name="settings_shizuku_install_failed">Shizuku install failed: %1$s</string>
 </resources>

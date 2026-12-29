@@ -317,4 +317,55 @@
     <string name="settings_deepdoze_btn_unforce">Keluar Deep Doze Sekarang</string>
     <string name="settings_deepdoze_unforced_msg">Deep Doze telah dinyahaktifkan kembali ke mod biasa.</string>
     <string name="settings_deepdoze_unforce_failed">Gagal menyahaktifkan Deep Doze. Semak status Shizuku.</string>
+
+    <!-- Fasa 3A: Kawalan Aplikasi Lanjutan via Shizuku -->
+    <string name="apps_shizuku_controls_title">KAWALAN LANJUTAN SHIZUKU</string>
+    <string name="apps_shizuku_status_loading">Menyemak status sekatan sistem…</string>
+    <string name="apps_shizuku_status_bg">Latar Belakang: %1$s</string>
+    <string name="apps_shizuku_status_wakelock">Wake Lock: %1$s</string>
+    <string name="apps_shizuku_status_bucket">Bucket: %1$s</string>
+    <string name="apps_shizuku_state_restricted">Disekat</string>
+    <string name="apps_shizuku_state_blocked">Disekat</string>
+    <string name="apps_shizuku_state_normal">Biasa</string>
+    <string name="apps_shizuku_state_unknown">--</string>
+    <string name="apps_btn_block_wakelock">Sekat Wake Lock (Shizuku)</string>
+    <string name="apps_btn_standby_bucket">Tetapkan Standby Bucket Terhad</string>
+    <string name="apps_btn_unrestrict_shizuku">Pulihkan / Nyahsekat Aplikasi</string>
+    <string name="apps_shizuku_wakelock_success">Berjaya menyekat WAKE_LOCK untuk %1$s melalui Shizuku.</string>
+    <string name="apps_shizuku_wakelock_fail">Gagal menyekat WAKE_LOCK untuk %1$s. Pastikan Shizuku aktif.</string>
+    <string name="apps_shizuku_bucket_success">Standby bucket %1$s ditetapkan ke Restricted/Rare.</string>
+    <string name="apps_shizuku_bucket_fail">Gagal menukar standby bucket %1$s. Pastikan Shizuku aktif.</string>
+    <string name="apps_shizuku_unrestrict_success">Sekatan latar belakang, wake lock &amp; bucket bagi %1$s telah dipulihkan.</string>
+    <string name="apps_shizuku_unrestrict_fail">Gagal memulihkan %1$s melalui Shizuku.</string>
+
+    <!-- Fasa 3B: Amaran Pintar Had Cas & Suhu Cas + Pemasang Pantas APK via Shizuku -->
+    <string name="notif_alert_channel_name">Amaran Had Cas &amp; Suhu Cas</string>
+    <string name="notif_alert_channel_desc">Amaran berkeutamaan tinggi apabila bateri mencapai had cas sasaran atau terlalu panas semasa mengecas.</string>
+    <string name="notif_charge_limit_title">Had Cas Tercapai (%1$d%%)</string>
+    <string name="notif_charge_limit_body">Bateri mencapai had %1$d%% (%2$s°C). Cabut pengecas untuk melindungi jangka hayat bateri.</string>
+    <string name="notif_charge_temp_title">Suhu Pengecasan Tinggi (%1$s°C)</string>
+    <string name="notif_charge_temp_body">Bateri sedang mengecas pada %1$s°C (%2$d%%). Pertimbangkan untuk hentikan cas seketika atau sejukkan peranti.</string>
+
+    <string name="settings_charge_alert_title">Amaran Had Cas &amp; Suhu Cas Pintar</string>
+    <string name="settings_charge_alert_desc">Memberi amaran serta-merta apabila bateri mencapai paras had cas sasaran atau menjadi panas semasa mengecas.</string>
+    <string name="settings_charge_alert_badge_no_notif">PERLU NOTIF</string>
+    <string name="settings_charge_alert_badge_active">HAD %1$d%%</string>
+    <string name="settings_charge_alert_badge_temp_only">AMARAN SUHU</string>
+    <string name="settings_charge_alert_badge_off">DIMATIKAN</string>
+    <string name="settings_charge_alert_notif_hint">Benarkan kebenaran Notifikasi di atas supaya amaran had cas dapat berbunyi dan dipaparkan.</string>
+    <string name="settings_charge_limit_enable_title">Aktifkan Amaran Had Cas</string>
+    <string name="settings_charge_limit_enable_desc">Memberi amaran sekali apabila pengecasan mencapai %1$d%%.</string>
+    <string name="settings_charge_limit_target_label">Sasaran had cas bateri:</string>
+    <string name="settings_charge_temp_enable_title">Amaran Suhu Panas Semasa Cas</string>
+    <string name="settings_charge_temp_enable_desc">Memberi amaran semasa mengecas jika suhu sel mencapai ≥ %1$s°C.</string>
+    <string name="settings_charge_temp_limit_label">Had Amaran Suhu Cas</string>
+    <string name="settings_charge_alert_nonroot_note">Nota: Tanpa root, Android menyekat pemotongan litar pengecasan perkakasan; amaran pintar ini mengingatkan anda tepat pada masanya untuk mencabut cas dengan selamat.</string>
+
+    <string name="updater_shizuku_not_ready">Servis Shizuku tidak aktif atau belum dibenarkan.</string>
+    <string name="updater_shizuku_install_failed_generic">Pemasangan APK melalui Shizuku gagal. Sila gunakan butang Pasang APK biasa.</string>
+    <string name="update_dialog_btn_install_shizuku">Pasang Pantas via Shizuku</string>
+    <string name="update_dialog_shizuku_installing">Memasang via Shizuku…</string>
+    <string name="settings_btn_install_shizuku_apk">Pasang Pantas via Shizuku (v%1$s)</string>
+    <string name="settings_shizuku_install_success">VoltPulse v%1$s berjaya dipasang melalui Shizuku.</string>
+    <string name="settings_shizuku_install_failed">Pemasangan Shizuku gagal: %1$s</string>
 </resources>

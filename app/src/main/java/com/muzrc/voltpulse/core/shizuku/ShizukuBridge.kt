@@ -15,6 +15,7 @@ import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
 import rikka.shizuku.ShizukuRemoteProcess
 import java.io.BufferedReader
+import java.io.File
 import java.io.InputStreamReader
 import java.util.Locale
 import java.util.regex.Pattern
@@ -70,10 +71,29 @@ data class RefreshRateSnapshot(
     val minHz: Float? get() = minRefreshRateRaw?.toFloatOrNull()?.takeIf { it in 30f..240f }
 }
 
+data class AppRestrictionState(
+    val backgroundRestricted: Boolean = false,
+    val wakeLockRestricted: Boolean = false,
+    val standbyBucket: String? = null
+) {
+    val isRestrictedBucket: Boolean
+        get() = standbyBucket.equals("RESTRICTED", ignoreCase = true) ||
+            standbyBucket.equals("RARE", ignoreCase = true)
+
+    val hasAnyRestriction: Boolean
+        get() = backgroundRestricted || wakeLockRestricted || isRestrictedBucket
+}
+
 object ShizukuBridge {
 
     const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
     const val REQUEST_CODE_SHIZUKU = 2001
+
+    private val SAFE_PACKAGE_REGEX = Regex("^[a-zA-Z0-9._]+$")
+
+    private fun isSafePackageName(packageName: String): Boolean {
+        return packageName.isNotBlank() && SAFE_PACKAGE_REGEX.matches(packageName)
+    }
 
     fun getStatus(context: Context): ShizukuStatus {
         val installed = try {
@@ -178,6 +198,21 @@ object ShizukuBridge {
         )
     }
 
+    private fun startRemoteProcess(args: Array<String>): ShizukuRemoteProcess? {
+        if (!Shizuku.pingBinder() || Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+            return null
+        }
+        val newProcessMethod = Shizuku::class.java.getDeclaredMethod(
+            "newProcess",
+            Array<String>::class.java,
+            Array<String>::class.java,
+            String::class.java
+        ).apply {
+            isAccessible = true
+        }
+        return newProcessMethod.invoke(null, args, null, null) as ShizukuRemoteProcess
+    }
+
     /**
      * Melaksanakan arahan shell melalui Shizuku dengan pembacaan serentak stdout/stderr
      * dan pengesahan exitCode sebenar (mengelakkan deadlock & positif palsu).
@@ -185,25 +220,7 @@ object ShizukuBridge {
     suspend fun execShellDetailed(command: String): ShellExecResult? = withContext(Dispatchers.IO) {
         var process: ShizukuRemoteProcess? = null
         try {
-            if (!Shizuku.pingBinder() || Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
-                return@withContext null
-            }
-
-            val newProcessMethod = Shizuku::class.java.getDeclaredMethod(
-                "newProcess",
-                Array<String>::class.java,
-                Array<String>::class.java,
-                String::class.java
-            ).apply {
-                isAccessible = true
-            }
-
-            process = newProcessMethod.invoke(
-                null,
-                arrayOf("sh", "-c", command),
-                null,
-                null
-            ) as ShizukuRemoteProcess
+            process = startRemoteProcess(arrayOf("sh", "-c", command)) ?: return@withContext null
 
             val activeProcess = process
             val (stdout, stderr) = coroutineScope {
@@ -231,6 +248,53 @@ object ShizukuBridge {
     suspend fun execShell(command: String): String? {
         val result = execShellDetailed(command) ?: return null
         return if (result.isSuccess) result.stdout else null
+    }
+
+    /**
+     * Memasang fail APK terus melalui aliran stdin `pm install -r -S <saiz>` menggunakan Shizuku.
+     * Berfungsi tanpa mengira lokasi fail APK (storan dalaman atau luaran).
+     */
+    suspend fun installApkViaShizuku(context: Context, apkFile: File): ShellExecResult? = withContext(Dispatchers.IO) {
+        if (!isReady(context) || !apkFile.exists() || apkFile.length() <= 0L) {
+            return@withContext null
+        }
+
+        var process: ShizukuRemoteProcess? = null
+        try {
+            val sizeArg = apkFile.length().toString()
+            process = startRemoteProcess(arrayOf("pm", "install", "-r", "-S", sizeArg))
+                ?: return@withContext null
+
+            val activeProcess = process
+            val (stdout, stderr) = coroutineScope {
+                val writeJob = async(Dispatchers.IO) {
+                    apkFile.inputStream().use { input ->
+                        activeProcess.outputStream.use { output ->
+                            input.copyTo(output, bufferSize = 64 * 1024)
+                            output.flush()
+                        }
+                    }
+                }
+                val outJob = async(Dispatchers.IO) {
+                    BufferedReader(InputStreamReader(activeProcess.inputStream)).use { it.readText() }
+                }
+                val errJob = async(Dispatchers.IO) {
+                    BufferedReader(InputStreamReader(activeProcess.errorStream)).use { it.readText() }
+                }
+                writeJob.await()
+                outJob.await() to errJob.await()
+            }
+
+            val exitCode = activeProcess.waitFor()
+            ShellExecResult(exitCode = exitCode, stdout = stdout, stderr = stderr)
+        } catch (_: Exception) {
+            null
+        } finally {
+            try {
+                process?.destroy()
+            } catch (_: Exception) {
+            }
+        }
     }
 
     /**
@@ -458,16 +522,124 @@ object ShizukuBridge {
         return null
     }
 
+    // --- Kawalan Aplikasi Lanjutan via Shizuku ---
+
+    suspend fun readAppRestrictionStateViaShizuku(
+        context: Context,
+        packageName: String
+    ): AppRestrictionState? {
+        if (!isReady(context) || !isSafePackageName(packageName)) return null
+
+        val cmd = listOf(
+            "cmd appops get $packageName RUN_ANY_IN_BACKGROUND 2>/dev/null || true",
+            "echo '---'",
+            "cmd appops get $packageName RUN_IN_BACKGROUND 2>/dev/null || true",
+            "echo '---'",
+            "cmd appops get $packageName WAKE_LOCK 2>/dev/null || true",
+            "echo '---'",
+            "am get-standby-bucket $packageName 2>/dev/null || true"
+        ).joinToString("\n")
+
+        val raw = execShell(cmd) ?: return null
+        val parts = raw.split("---").map { it.trim() }
+
+        val runAny = parts.getOrNull(0).orEmpty().lowercase(Locale.US)
+        val runBg = parts.getOrNull(1).orEmpty().lowercase(Locale.US)
+        val wakeLock = parts.getOrNull(2).orEmpty().lowercase(Locale.US)
+        val bucketRaw = parts.getOrNull(3).orEmpty().trim()
+
+        val bgRestricted = isAppOpRestricted(runAny) || isAppOpRestricted(runBg)
+        val wlRestricted = isAppOpRestricted(wakeLock)
+        val bucketLabel = parseStandbyBucketLabel(bucketRaw)
+
+        return AppRestrictionState(
+            backgroundRestricted = bgRestricted,
+            wakeLockRestricted = wlRestricted,
+            standbyBucket = bucketLabel
+        )
+    }
+
+    private fun isAppOpRestricted(outputLower: String): Boolean {
+        return outputLower.contains(": ignore") ||
+            outputLower.contains(": deny") ||
+            outputLower.contains("mode=ignore") ||
+            outputLower.contains("mode=deny")
+    }
+
+    private fun parseStandbyBucketLabel(raw: String): String? {
+        if (raw.isBlank()) return null
+        val firstLine = raw.lines().firstOrNull { it.isNotBlank() }?.trim() ?: return null
+        val numeric = firstLine.toIntOrNull()
+        if (numeric != null) {
+            return when (numeric) {
+                in 0..5 -> "EXEMPTED"
+                10 -> "ACTIVE"
+                20 -> "WORKING_SET"
+                30 -> "FREQUENT"
+                40 -> "RARE"
+                45 -> "RESTRICTED"
+                50 -> "NEVER"
+                else -> numeric.toString()
+            }
+        }
+        val upper = firstLine.uppercase(Locale.US)
+        return when {
+            upper.contains("EXEMPTED") -> "EXEMPTED"
+            upper.contains("RESTRICTED") -> "RESTRICTED"
+            upper.contains("RARE") -> "RARE"
+            upper.contains("FREQUENT") -> "FREQUENT"
+            upper.contains("WORKING_SET") -> "WORKING_SET"
+            upper.contains("ACTIVE") -> "ACTIVE"
+            upper.contains("NEVER") -> "NEVER"
+            else -> null
+        }
+    }
+
     suspend fun restrictBackgroundViaShizuku(context: Context, packageName: String): Boolean {
-        if (!isReady(context)) return false
-        val cmd = "cmd appops set $packageName RUN_IN_BACKGROUND ignore && " +
-            "cmd appops set $packageName RUN_ANY_IN_BACKGROUND ignore"
-        val res = execShellDetailed(cmd)
+        if (!isReady(context) || !isSafePackageName(packageName)) return false
+        val r1 = execShellDetailed("cmd appops set $packageName RUN_ANY_IN_BACKGROUND ignore")
+        val r2 = execShellDetailed("cmd appops set $packageName RUN_IN_BACKGROUND ignore")
+        return (r1?.isSuccess == true) || (r2?.isSuccess == true)
+    }
+
+    suspend fun restrictWakeLockViaShizuku(context: Context, packageName: String): Boolean {
+        if (!isReady(context) || !isSafePackageName(packageName)) return false
+        val res = execShellDetailed("cmd appops set $packageName WAKE_LOCK ignore")
         return res?.isSuccess == true
     }
 
+    suspend fun setStandbyBucketViaShizuku(
+        context: Context,
+        packageName: String,
+        bucket: String = "restricted"
+    ): Boolean {
+        if (!isReady(context) || !isSafePackageName(packageName)) return false
+        val cleanBucket = bucket.trim().lowercase(Locale.US)
+        val primary = execShellDetailed("am set-standby-bucket $packageName $cleanBucket")
+        if (primary?.isSuccess == true) return true
+
+        // Sandaran ke 'rare' untuk peranti Android 9/10 yang belum menyokong bucket 'restricted'
+        if (cleanBucket == "restricted") {
+            val fallback = execShellDetailed("am set-standby-bucket $packageName rare")
+            return fallback?.isSuccess == true
+        }
+        return false
+    }
+
+    suspend fun unrestrictAppViaShizuku(context: Context, packageName: String): Boolean {
+        if (!isReady(context) || !isSafePackageName(packageName)) return false
+        val r1 = execShellDetailed("cmd appops set $packageName RUN_ANY_IN_BACKGROUND allow")
+        val r2 = execShellDetailed("cmd appops set $packageName RUN_IN_BACKGROUND allow")
+        val r3 = execShellDetailed("cmd appops set $packageName WAKE_LOCK allow")
+        val r4 = execShellDetailed("am set-standby-bucket $packageName active")
+        return (r1?.isSuccess == true) ||
+            (r2?.isSuccess == true) ||
+            (r3?.isSuccess == true) ||
+            (r4?.isSuccess == true)
+    }
+
     suspend fun forceStopViaShizuku(context: Context, packageName: String): Boolean {
-        if (!isReady(context)) return false
+        if (!isReady(context) || !isSafePackageName(packageName)) return false
         val res = execShellDetailed("am force-stop $packageName")
         return res?.isSuccess == true
     }

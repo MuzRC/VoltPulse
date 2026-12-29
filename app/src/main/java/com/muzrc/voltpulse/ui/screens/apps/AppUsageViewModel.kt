@@ -7,6 +7,7 @@ import com.muzrc.voltpulse.R
 import com.muzrc.voltpulse.core.locale.LocaleHelper
 import com.muzrc.voltpulse.core.sensor.BatteryHealthCalculator
 import com.muzrc.voltpulse.core.sensor.BatteryTelemetryManager
+import com.muzrc.voltpulse.core.shizuku.AppRestrictionState
 import com.muzrc.voltpulse.core.shizuku.ShizukuBridge
 import com.muzrc.voltpulse.core.usage.AppBatteryInsight
 import com.muzrc.voltpulse.core.usage.AppUsageTracker
@@ -29,6 +30,9 @@ data class AppUsageUiState(
     val backgroundDrainMah: Float = 0f,
     val appInsights: List<AppBatteryInsight> = emptyList(),
     val selectedApp: AppBatteryInsight? = null,
+    val selectedAppRestriction: AppRestrictionState? = null,
+    val isLoadingAppRestriction: Boolean = false,
+    val isApplyingAppAction: Boolean = false,
     val actionFeedbackMessage: String? = null,
     val lastUpdatedTimestamp: Long = System.currentTimeMillis()
 )
@@ -51,21 +55,143 @@ class AppUsageViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun selectApp(insight: AppBatteryInsight?) {
-        _uiState.update { it.copy(selectedApp = insight, actionFeedbackMessage = null) }
+        _uiState.update {
+            it.copy(
+                selectedApp = insight,
+                selectedAppRestriction = null,
+                isLoadingAppRestriction = false,
+                actionFeedbackMessage = null
+            )
+        }
+        if (insight != null) {
+            loadSelectedAppRestriction(insight.packageName)
+        }
+    }
+
+    private fun loadSelectedAppRestriction(packageName: String) {
+        val ctx = getApplication<Application>()
+        if (!ShizukuBridge.isReady(ctx)) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingAppRestriction = true) }
+            val restriction = ShizukuBridge.readAppRestrictionStateViaShizuku(ctx, packageName)
+            _uiState.update { current ->
+                if (current.selectedApp?.packageName == packageName) {
+                    current.copy(
+                        selectedAppRestriction = restriction,
+                        isLoadingAppRestriction = false
+                    )
+                } else {
+                    current.copy(isLoadingAppRestriction = false)
+                }
+            }
+        }
     }
 
     fun restrictAppWithShizuku(packageName: String, appLabel: String) {
         val ctx = getApplication<Application>()
         viewModelScope.launch {
-            val ok = ShizukuBridge.restrictBackgroundViaShizuku(ctx, packageName)
-            _uiState.update {
-                it.copy(
-                    actionFeedbackMessage = if (ok) {
-                        LocaleHelper.getString(ctx, R.string.apps_shizuku_restrict_success, appLabel)
-                    } else {
-                        LocaleHelper.getString(ctx, R.string.apps_shizuku_restrict_fail)
-                    }
-                )
+            _uiState.update { it.copy(isApplyingAppAction = true) }
+            try {
+                val ok = ShizukuBridge.restrictBackgroundViaShizuku(ctx, packageName)
+                val updatedRestriction = if (ok) {
+                    ShizukuBridge.readAppRestrictionStateViaShizuku(ctx, packageName)
+                } else {
+                    _uiState.value.selectedAppRestriction
+                }
+                _uiState.update {
+                    it.copy(
+                        selectedAppRestriction = updatedRestriction,
+                        actionFeedbackMessage = if (ok) {
+                            LocaleHelper.getString(ctx, R.string.apps_shizuku_restrict_success, appLabel)
+                        } else {
+                            LocaleHelper.getString(ctx, R.string.apps_shizuku_restrict_fail)
+                        }
+                    )
+                }
+            } finally {
+                _uiState.update { it.copy(isApplyingAppAction = false) }
+            }
+        }
+    }
+
+    fun blockWakeLockWithShizuku(packageName: String, appLabel: String) {
+        val ctx = getApplication<Application>()
+        viewModelScope.launch {
+            _uiState.update { it.copy(isApplyingAppAction = true) }
+            try {
+                val ok = ShizukuBridge.restrictWakeLockViaShizuku(ctx, packageName)
+                val updatedRestriction = if (ok) {
+                    ShizukuBridge.readAppRestrictionStateViaShizuku(ctx, packageName)
+                } else {
+                    _uiState.value.selectedAppRestriction
+                }
+                _uiState.update {
+                    it.copy(
+                        selectedAppRestriction = updatedRestriction,
+                        actionFeedbackMessage = if (ok) {
+                            LocaleHelper.getString(ctx, R.string.apps_shizuku_wakelock_success, appLabel)
+                        } else {
+                            LocaleHelper.getString(ctx, R.string.apps_shizuku_wakelock_fail, appLabel)
+                        }
+                    )
+                }
+            } finally {
+                _uiState.update { it.copy(isApplyingAppAction = false) }
+            }
+        }
+    }
+
+    fun setRestrictedStandbyBucketWithShizuku(packageName: String, appLabel: String) {
+        val ctx = getApplication<Application>()
+        viewModelScope.launch {
+            _uiState.update { it.copy(isApplyingAppAction = true) }
+            try {
+                val ok = ShizukuBridge.setStandbyBucketViaShizuku(ctx, packageName, "restricted")
+                val updatedRestriction = if (ok) {
+                    ShizukuBridge.readAppRestrictionStateViaShizuku(ctx, packageName)
+                } else {
+                    _uiState.value.selectedAppRestriction
+                }
+                _uiState.update {
+                    it.copy(
+                        selectedAppRestriction = updatedRestriction,
+                        actionFeedbackMessage = if (ok) {
+                            LocaleHelper.getString(ctx, R.string.apps_shizuku_bucket_success, appLabel)
+                        } else {
+                            LocaleHelper.getString(ctx, R.string.apps_shizuku_bucket_fail, appLabel)
+                        }
+                    )
+                }
+            } finally {
+                _uiState.update { it.copy(isApplyingAppAction = false) }
+            }
+        }
+    }
+
+    fun unrestrictAppWithShizuku(packageName: String, appLabel: String) {
+        val ctx = getApplication<Application>()
+        viewModelScope.launch {
+            _uiState.update { it.copy(isApplyingAppAction = true) }
+            try {
+                val ok = ShizukuBridge.unrestrictAppViaShizuku(ctx, packageName)
+                val updatedRestriction = if (ok) {
+                    ShizukuBridge.readAppRestrictionStateViaShizuku(ctx, packageName)
+                } else {
+                    _uiState.value.selectedAppRestriction
+                }
+                _uiState.update {
+                    it.copy(
+                        selectedAppRestriction = updatedRestriction,
+                        actionFeedbackMessage = if (ok) {
+                            LocaleHelper.getString(ctx, R.string.apps_shizuku_unrestrict_success, appLabel)
+                        } else {
+                            LocaleHelper.getString(ctx, R.string.apps_shizuku_unrestrict_fail, appLabel)
+                        }
+                    )
+                }
+            } finally {
+                _uiState.update { it.copy(isApplyingAppAction = false) }
             }
         }
     }
@@ -73,15 +199,20 @@ class AppUsageViewModel(application: Application) : AndroidViewModel(application
     fun forceStopAppWithShizuku(packageName: String, appLabel: String) {
         val ctx = getApplication<Application>()
         viewModelScope.launch {
-            val ok = ShizukuBridge.forceStopViaShizuku(ctx, packageName)
-            _uiState.update {
-                it.copy(
-                    actionFeedbackMessage = if (ok) {
-                        LocaleHelper.getString(ctx, R.string.apps_shizuku_forcestop_success, appLabel)
-                    } else {
-                        LocaleHelper.getString(ctx, R.string.apps_shizuku_forcestop_fail, appLabel)
-                    }
-                )
+            _uiState.update { it.copy(isApplyingAppAction = true) }
+            try {
+                val ok = ShizukuBridge.forceStopViaShizuku(ctx, packageName)
+                _uiState.update {
+                    it.copy(
+                        actionFeedbackMessage = if (ok) {
+                            LocaleHelper.getString(ctx, R.string.apps_shizuku_forcestop_success, appLabel)
+                        } else {
+                            LocaleHelper.getString(ctx, R.string.apps_shizuku_forcestop_fail, appLabel)
+                        }
+                    )
+                }
+            } finally {
+                _uiState.update { it.copy(isApplyingAppAction = false) }
             }
         }
     }

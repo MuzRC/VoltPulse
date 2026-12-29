@@ -26,9 +26,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Snooze
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -48,6 +50,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -62,6 +65,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.muzrc.voltpulse.R
+import com.muzrc.voltpulse.core.shizuku.AppRestrictionState
 import com.muzrc.voltpulse.core.usage.AppBatteryInsight
 import com.muzrc.voltpulse.core.usage.AppUsageTracker
 import com.muzrc.voltpulse.ui.components.formatHoursToHm
@@ -118,9 +122,30 @@ fun AppUsageScreen(
             AppDetailBottomSheetContent(
                 insight = selectedInsight,
                 isShizukuActive = uiState.isShizukuActive,
+                restrictionState = uiState.selectedAppRestriction,
+                isLoadingRestriction = uiState.isLoadingAppRestriction,
+                isApplyingAction = uiState.isApplyingAppAction,
                 feedbackMessage = uiState.actionFeedbackMessage,
                 onRestrictShizuku = {
                     viewModel.restrictAppWithShizuku(
+                        selectedInsight.packageName,
+                        selectedInsight.appLabel
+                    )
+                },
+                onBlockWakeLockShizuku = {
+                    viewModel.blockWakeLockWithShizuku(
+                        selectedInsight.packageName,
+                        selectedInsight.appLabel
+                    )
+                },
+                onSetStandbyBucketShizuku = {
+                    viewModel.setRestrictedStandbyBucketWithShizuku(
+                        selectedInsight.packageName,
+                        selectedInsight.appLabel
+                    )
+                },
+                onUnrestrictShizuku = {
+                    viewModel.unrestrictAppWithShizuku(
                         selectedInsight.packageName,
                         selectedInsight.appLabel
                     )
@@ -233,7 +258,8 @@ fun AppUsageScreen(
 
 @Composable
 private fun TotalUsageSummaryCard(uiState: AppUsageUiState) {
-    val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+    val currentLocale = Locale.getDefault()
+    val timeFormat = remember(currentLocale) { SimpleDateFormat("HH:mm:ss", currentLocale) }
     val pctFormatted = String.format(Locale.US, "%.1f", uiState.totalDrainPercentOfBattery)
 
     Card(
@@ -435,8 +461,14 @@ private fun AppUsageRowCard(
 private fun AppDetailBottomSheetContent(
     insight: AppBatteryInsight,
     isShizukuActive: Boolean,
+    restrictionState: AppRestrictionState?,
+    isLoadingRestriction: Boolean,
+    isApplyingAction: Boolean,
     feedbackMessage: String?,
     onRestrictShizuku: () -> Unit,
+    onBlockWakeLockShizuku: () -> Unit,
+    onSetStandbyBucketShizuku: () -> Unit,
+    onUnrestrictShizuku: () -> Unit,
     onForceStopShizuku: () -> Unit,
     onOpenAppSettings: () -> Unit
 ) {
@@ -670,8 +702,70 @@ private fun AppDetailBottomSheetContent(
         }
 
         if (isShizukuActive) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = DarkSurface),
+                border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.35f))
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        text = stringResource(R.string.apps_shizuku_controls_title),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ElectricCyan,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    if (isLoadingRestriction && restrictionState == null) {
+                        Text(
+                            text = stringResource(R.string.apps_shizuku_status_loading),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextSecondary
+                        )
+                    } else {
+                        val bgStatusText = when {
+                            restrictionState == null -> stringResource(R.string.apps_shizuku_state_unknown)
+                            restrictionState.backgroundRestricted -> stringResource(R.string.apps_shizuku_state_restricted)
+                            else -> stringResource(R.string.apps_shizuku_state_normal)
+                        }
+                        val wlStatusText = when {
+                            restrictionState == null -> stringResource(R.string.apps_shizuku_state_unknown)
+                            restrictionState.wakeLockRestricted -> stringResource(R.string.apps_shizuku_state_blocked)
+                            else -> stringResource(R.string.apps_shizuku_state_normal)
+                        }
+                        val bucketText = restrictionState?.standbyBucket
+                            ?: stringResource(R.string.apps_shizuku_state_unknown)
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = stringResource(R.string.apps_shizuku_status_bg, bgStatusText),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (restrictionState?.backgroundRestricted == true) DischargeAmber else TextSecondary
+                            )
+                            Text(
+                                text = stringResource(R.string.apps_shizuku_status_wakelock, wlStatusText),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (restrictionState?.wakeLockRestricted == true) DischargeAmber else TextSecondary
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            text = stringResource(R.string.apps_shizuku_status_bucket, bucketText),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (restrictionState?.isRestrictedBucket == true) DischargeAmber else TextSecondary
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
             Button(
                 onClick = onRestrictShizuku,
+                enabled = !isApplyingAction,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = ChargeGreen,
@@ -691,7 +785,65 @@ private fun AppDetailBottomSheetContent(
             Spacer(modifier = Modifier.height(8.dp))
 
             OutlinedButton(
+                onClick = onBlockWakeLockShizuku,
+                enabled = !isApplyingAction,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, DischargeAmber)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Lock,
+                    contentDescription = null,
+                    tint = DischargeAmber,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.apps_btn_block_wakelock), color = DischargeAmber)
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedButton(
+                onClick = onSetStandbyBucketShizuku,
+                enabled = !isApplyingAction,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, ElectricCyan)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Snooze,
+                    contentDescription = null,
+                    tint = ElectricCyan,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.apps_btn_standby_bucket), color = ElectricCyan)
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedButton(
+                onClick = onUnrestrictShizuku,
+                enabled = !isApplyingAction,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, ChargeGreen)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Refresh,
+                    contentDescription = null,
+                    tint = ChargeGreen,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.apps_btn_unrestrict_shizuku), color = ChargeGreen)
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedButton(
                 onClick = onForceStopShizuku,
+                enabled = !isApplyingAction,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, OverheatRed)

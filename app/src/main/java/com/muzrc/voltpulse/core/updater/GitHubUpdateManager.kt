@@ -10,6 +10,7 @@ import androidx.core.content.FileProvider
 import com.muzrc.voltpulse.BuildConfig
 import com.muzrc.voltpulse.R
 import com.muzrc.voltpulse.core.locale.LocaleHelper
+import com.muzrc.voltpulse.core.shizuku.ShizukuBridge
 import com.muzrc.voltpulse.service.ApkDownloadService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -219,5 +220,33 @@ object GitHubUpdateManager {
         }
         context.startActivity(installIntent)
         return true
+    }
+
+    /**
+     * Pemasangan pantas APK kemas kini terus melalui Shizuku (`pm install -r -S <saiz>`).
+     * Pengguna masih boleh beralih ke pemasangan sistem biasa jika Shizuku tidak tersedia.
+     */
+    suspend fun installApkViaShizuku(context: Context, apkFile: File): Result<String> {
+        if (!apkFile.exists()) {
+            return Result.failure(Exception(LocaleHelper.getString(context, R.string.settings_apk_missing)))
+        }
+        if (!ShizukuBridge.isReady(context)) {
+            return Result.failure(Exception(LocaleHelper.getString(context, R.string.updater_shizuku_not_ready)))
+        }
+
+        val execResult = ShizukuBridge.installApkViaShizuku(context, apkFile)
+            ?: return Result.failure(Exception(LocaleHelper.getString(context, R.string.updater_shizuku_install_failed_generic)))
+
+        val combined = listOf(execResult.stdout.trim(), execResult.stderr.trim())
+            .filter { it.isNotBlank() }
+            .joinToString("\n")
+
+        return if (execResult.isSuccess || execResult.stdout.contains("Success", ignoreCase = true)) {
+            Result.success(combined.ifBlank { "Success" })
+        } else {
+            val reason = combined.lines().firstOrNull { it.isNotBlank() }
+                ?: LocaleHelper.getString(context, R.string.updater_shizuku_install_failed_generic)
+            Result.failure(Exception(reason))
+        }
     }
 }

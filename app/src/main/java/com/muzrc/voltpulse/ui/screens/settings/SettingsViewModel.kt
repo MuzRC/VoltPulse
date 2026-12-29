@@ -14,6 +14,7 @@ import com.muzrc.voltpulse.core.locale.AppLanguage
 import com.muzrc.voltpulse.core.locale.LocaleHelper
 import com.muzrc.voltpulse.core.power.AutoPowerSaverConfig
 import com.muzrc.voltpulse.core.power.AutoPowerSaverState
+import com.muzrc.voltpulse.core.power.ChargeAlertConfig
 import com.muzrc.voltpulse.core.power.SystemPowerController
 import com.muzrc.voltpulse.core.sensor.BatteryHealthCalculator
 import com.muzrc.voltpulse.core.shizuku.ShizukuBridge
@@ -100,6 +101,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val _availableUpdate = MutableStateFlow<AppUpdateInfo?>(null)
     val availableUpdate: StateFlow<AppUpdateInfo?> = _availableUpdate.asStateFlow()
 
+    private val _chargeAlertConfig = MutableStateFlow(SystemPowerController.getChargeAlertConfig(application))
+    val chargeAlertConfig: StateFlow<ChargeAlertConfig> = _chargeAlertConfig.asStateFlow()
+
+    private val _isInstallingViaShizuku = MutableStateFlow(false)
+    val isInstallingViaShizuku: StateFlow<Boolean> = _isInstallingViaShizuku.asStateFlow()
+
     private val _isCheckingUpdate = MutableStateFlow(false)
     val isCheckingUpdate: StateFlow<Boolean> = _isCheckingUpdate.asStateFlow()
 
@@ -143,6 +150,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         val ctx = getApplication<Application>()
         _autoPowerConfig.value = SystemPowerController.getConfig(ctx)
         _autoPowerState.value = SystemPowerController.getState(ctx)
+        _chargeAlertConfig.value = SystemPowerController.getChargeAlertConfig(ctx)
     }
 
     fun updateLanguage(language: AppLanguage): Boolean {
@@ -531,6 +539,74 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         val launched = GitHubUpdateManager.installApkFile(ctx, apkFile)
         if (!launched) {
             _updateStatusMessage.value = LocaleHelper.getString(ctx, R.string.settings_install_perm_needed)
+        }
+    }
+
+
+    // --- Amaran Pintar Had Cas & Suhu Cas ---
+
+    fun setChargeLimitEnabled(enabled: Boolean) {
+        val ctx = getApplication<Application>()
+        SystemPowerController.setChargeLimitEnabled(ctx, enabled)
+        _chargeAlertConfig.value = SystemPowerController.getChargeAlertConfig(ctx)
+    }
+
+    fun setChargeLimitPercent(percent: Int) {
+        val ctx = getApplication<Application>()
+        SystemPowerController.setChargeLimitPercent(ctx, percent)
+        _chargeAlertConfig.value = SystemPowerController.getChargeAlertConfig(ctx)
+    }
+
+    fun setChargeTempAlertEnabled(enabled: Boolean) {
+        val ctx = getApplication<Application>()
+        SystemPowerController.setChargeTempAlertEnabled(ctx, enabled)
+        _chargeAlertConfig.value = SystemPowerController.getChargeAlertConfig(ctx)
+    }
+
+    fun adjustChargeTempAlertC(deltaC: Float) {
+        val ctx = getApplication<Application>()
+        val cur = _chargeAlertConfig.value.chargeTempAlertC
+        val nextTemp = (((cur + deltaC) * 2f).roundToInt() / 2f).coerceIn(36.0f, 46.0f)
+        SystemPowerController.setChargeTempAlertC(ctx, nextTemp)
+        _chargeAlertConfig.value = SystemPowerController.getChargeAlertConfig(ctx)
+    }
+
+    fun installDownloadedApkViaShizuku() {
+        val ctx = getApplication<Application>()
+        val path = downloadState.value.apkFilePath
+        if (path.isNullOrBlank()) {
+            _updateStatusMessage.value = LocaleHelper.getString(ctx, R.string.settings_apk_missing)
+            return
+        }
+        val apkFile = File(path)
+        if (!apkFile.exists()) {
+            _updateStatusMessage.value = LocaleHelper.getString(ctx, R.string.settings_apk_missing)
+            GitHubUpdateManager.resetDownloadState()
+            return
+        }
+
+        viewModelScope.launch {
+            _isInstallingViaShizuku.value = true
+            _updateStatusMessage.value = LocaleHelper.getString(ctx, R.string.update_dialog_shizuku_installing)
+            try {
+                val res = GitHubUpdateManager.installApkViaShizuku(ctx, apkFile)
+                res.onSuccess {
+                    _updateStatusMessage.value = LocaleHelper.getString(
+                        ctx,
+                        R.string.settings_shizuku_install_success,
+                        downloadState.value.version
+                    )
+                }.onFailure { err ->
+                    val errText = err.message ?: LocaleHelper.getString(ctx, R.string.common_unknown_error)
+                    _updateStatusMessage.value = LocaleHelper.getString(
+                        ctx,
+                        R.string.settings_shizuku_install_failed,
+                        errText
+                    )
+                }
+            } finally {
+                _isInstallingViaShizuku.value = false
+            }
         }
     }
 
