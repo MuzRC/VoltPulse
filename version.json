@@ -1,6 +1,6 @@
 {
-  "latestVersion": "1.0.39",
-  "versionCode": 39,
-  "releaseNotes": "Phase 2A+2B: Add Shizuku Super-Grant, Standby Booster, dynamic refresh rate (90Hz/120Hz->60Hz), custom thresholds & Auto Deep Doze UI",
-  "downloadUrl": "https://github.com/MuzRC/VoltPulse/releases/download/v1.0.39/VoltPulse-v1.0.39-signed.apk"
+  "latestVersion": "1.0.41",
+  "versionCode": 41,
+  "releaseNotes": "Phase 3A+3B: Add Shizuku advanced app controls, Smart Charge Limit/Thermal Alerts & Shizuku fast APK installer",
+  "downloadUrl": "https://github.com/MuzRC/VoltPulse/releases/download/v1.0.41/VoltPulse-v1.0.41-signed.apk"
 }
