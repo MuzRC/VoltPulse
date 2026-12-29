@@ -1,6 +1,6 @@
 {
-  "latestVersion": "1.0.34",
-  "versionCode": 34,
-  "releaseNotes": "Fix duplicate micro sessions, auto cleanup, and add Time Since Unplugged card on Dashboard",
-  "downloadUrl": "https://github.com/MuzRC/VoltPulse/releases/download/v1.0.34/VoltPulse-v1.0.34-signed.apk"
+  "latestVersion": "1.0.37",
+  "versionCode": 37,
+  "releaseNotes": "Hotfix Phase 1: Fix Kotlin string escapes in ShizukuBridge.kt",
+  "downloadUrl": "https://github.com/MuzRC/VoltPulse/releases/download/v1.0.37/VoltPulse-v1.0.37-signed.apk"
 }
