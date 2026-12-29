@@ -9,10 +9,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import com.muzrc.voltpulse.MainActivity
 import com.muzrc.voltpulse.R
 import com.muzrc.voltpulse.core.locale.LocaleHelper
@@ -105,7 +107,7 @@ class BatteryMonitorService : Service() {
         lastTickWasScreenOn = powerManager.isInteractive
 
         createNotificationChannel()
-        startForeground(NOTIFICATION_ID, buildNotification(telemetryManager.readCurrentSnapshot()))
+        startForegroundCompat(buildNotification(telemetryManager.readCurrentSnapshot()))
 
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_BATTERY_CHANGED)
@@ -143,6 +145,15 @@ class BatteryMonitorService : Service() {
             serviceScope.cancel()
         }
         super.onDestroy()
+    }
+
+    private fun startForegroundCompat(notification: Notification) {
+        val serviceType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        } else {
+            0
+        }
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, serviceType)
     }
 
     private fun startAdaptiveSamplingLoop() {

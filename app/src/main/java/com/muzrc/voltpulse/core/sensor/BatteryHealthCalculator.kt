@@ -103,35 +103,42 @@ object BatteryHealthCalculator {
             .sorted()
 
         if (validCapacities.isNotEmpty()) {
-            val mid = validCapacities.size / 2
-            return if (validCapacities.size % 2 == 0) {
-                (validCapacities[mid - 1] + validCapacities[mid]) / 2f
-            } else {
-                validCapacities[mid]
-            }
+            return medianFloat(validCapacities)
         }
 
         return fallbackHardwareCapacity ?: designCapacity
     }
 
+    /**
+     * Menganggarkan rintangan dalaman bateri (mΩ) menggunakan hukum Ohm pada perubahan beban:
+     * V = Voc + I * R_int (cas I > 0, nyahcas I < 0 => dV dan dI mesti bertanda sama).
+     * Serasi dengan sela pensampelan 5–6 saat dan menggunakan median sampel terkini.
+     */
     fun estimateInternalResistanceMohm(recentLogs: List<BatteryLogEntity>): Float? {
         if (recentLogs.size < 2) return null
+
+        val samples = mutableListOf<Float>()
         for (i in recentLogs.size - 1 downTo 1) {
             val prev = recentLogs[i - 1]
             val curr = recentLogs[i]
             val deltaTimeMs = curr.timestamp - prev.timestamp
-            if (deltaTimeMs in 200..3000 && !curr.isCharging && !prev.isCharging) {
-                val deltaCurrentMa = abs(curr.currentMa - prev.currentMa)
-                val deltaVoltageMv = abs(curr.voltageMv - prev.voltageMv)
-                if (deltaCurrentMa >= 400f && deltaVoltageMv > 0) {
+
+            if (deltaTimeMs in 200L..25_000L && prev.isCharging == curr.isCharging) {
+                val deltaCurrentMa = curr.currentMa - prev.currentMa
+                val deltaVoltageMv = (curr.voltageMv - prev.voltageMv).toFloat()
+
+                if (abs(deltaCurrentMa) >= 180f && abs(deltaVoltageMv) >= 4f && (deltaVoltageMv * deltaCurrentMa) > 0f) {
                     val resistanceMohm = (deltaVoltageMv / deltaCurrentMa) * 1000f
-                    if (resistanceMohm in 10f..1000f) {
-                        return resistanceMohm
+                    if (resistanceMohm in 15f..800f) {
+                        samples.add(resistanceMohm)
+                        if (samples.size >= 15) break
                     }
                 }
             }
         }
-        return null
+
+        if (samples.isEmpty()) return null
+        return medianFloat(samples.sorted())
     }
 
     fun computeAllEstimates(
@@ -150,24 +157,42 @@ object BatteryHealthCalculator {
 
         val healthPct = ((actualCap / effectiveDesignCap) * 100f).coerceIn(1f, 110f)
 
+        // Pastikan baki mAh sentiasa selaras dengan kapasiti sebenar bateri (actualCap)
+        val levelBasedRemainingMah = actualCap * (snapshot.level.coerceIn(0, 100) / 100f)
         val remainingMah = if (snapshot.chargeCounterUah > 0L) {
-            snapshot.chargeCounterUah / 1000f
+            val counterMah = snapshot.chargeCounterUah / 1000f
+            val discrepancyRatio = if (levelBasedRemainingMah > 10f) {
+                abs(counterMah - levelBasedRemainingMah) / levelBasedRemainingMah
+            } else {
+                0f
+            }
+            if (discrepancyRatio <= 0.12f && counterMah <= actualCap) {
+                counterMah
+            } else {
+                levelBasedRemainingMah
+            }
         } else {
-            actualCap * (snapshot.level / 100f)
+            levelBasedRemainingMah
         }
 
-        val activeDrainMa = (avgActiveMa?.takeIf { it > 50f }
-            ?: if (!snapshot.isCharging && snapshot.isScreenOn && abs(snapshot.currentNowMa) > 50f) abs(snapshot.currentNowMa) else 450f)
+        val activeDrainMa = (avgActiveMa?.takeIf { it in 80f..3500f }
+            ?: if (!snapshot.isCharging && snapshot.isScreenOn && abs(snapshot.currentNowMa) in 80f..3500f) {
+                abs(snapshot.currentNowMa)
+            } else {
+                450f
+            })
 
-        val standbyDrainMa = (avgStandbyMa?.takeIf { it > 5f } ?: 35f)
+        val rawStandbyMa = avgStandbyMa?.takeIf { it in 5f..300f } ?: 35f
+        val standbyDrainMa = minOf(rawStandbyMa, (activeDrainMa * 0.45f).coerceAtLeast(15f))
 
-        val sotHours = remainingMah / activeDrainMa
-        val standbyHours = remainingMah / standbyDrainMa
+        val sotHours = if (remainingMah > 0f) remainingMah / activeDrainMa else 0f
+        val standbyHours = if (remainingMah > 0f) remainingMah / standbyDrainMa else 0f
 
         val combinedDrainMa = (0.25f * activeDrainMa) + (0.75f * standbyDrainMa)
-        val combinedHours = remainingMah / combinedDrainMa
+        val combinedHours = if (remainingMah > 0f) remainingMah / combinedDrainMa else 0f
 
-        val resistance = estimateInternalResistanceMohm(recentLogs)
+        val resistance = kernelInfo.resistanceMohm
+            ?: estimateInternalResistanceMohm(recentLogs)
             ?: healthHistory.firstOrNull { it.internalResistanceMohm != null }?.internalResistanceMohm
 
         return BatteryEstimates(
@@ -182,5 +207,14 @@ object BatteryHealthCalculator {
             isKernelHardwareVerified = kernelInfo.chargeFullMah != null,
             kernelCycleCount = kernelInfo.cycleCount ?: snapshot.cycleCount.takeIf { it >= 0 }
         )
+    }
+
+    private fun medianFloat(sortedValues: List<Float>): Float {
+        val mid = sortedValues.size / 2
+        return if (sortedValues.size % 2 == 0) {
+            (sortedValues[mid - 1] + sortedValues[mid]) / 2f
+        } else {
+            sortedValues[mid]
+        }
     }
 }

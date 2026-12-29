@@ -6,6 +6,8 @@ import android.content.pm.PackageManager
 import android.os.Process
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
 import rikka.shizuku.ShizukuRemoteProcess
@@ -13,6 +15,7 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.util.Locale
 import java.util.regex.Pattern
+import kotlin.math.abs
 
 enum class ShizukuStatus {
     NOT_INSTALLED,
@@ -21,10 +24,21 @@ enum class ShizukuStatus {
     READY
 }
 
+data class ShellExecResult(
+    val exitCode: Int,
+    val stdout: String,
+    val stderr: String
+) {
+    val isSuccess: Boolean get() = exitCode == 0
+}
+
 data class KernelBatteryHardwareInfo(
     val chargeFullMah: Float? = null,
     val chargeFullDesignMah: Float? = null,
-    val cycleCount: Int? = null
+    val cycleCount: Int? = null,
+    val currentAvgMa: Float? = null,
+    val resistanceMohm: Float? = null,
+    val chargeType: String? = null
 )
 
 object ShizukuBridge {
@@ -82,11 +96,16 @@ object ShizukuBridge {
         if (!isReady(context)) return false
 
         val pkg = context.packageName
-        execShell("pm grant $pkg android.permission.WRITE_SECURE_SETTINGS")
+        execShellDetailed("pm grant $pkg android.permission.WRITE_SECURE_SETTINGS")
         return hasWriteSecureSettingsPermission(context)
     }
 
-    suspend fun execShell(command: String): String? = withContext(Dispatchers.IO) {
+    /**
+     * Melaksanakan arahan shell melalui Shizuku dengan pembacaan serentak stdout/stderr
+     * dan pengesahan exitCode sebenar (mengelakkan deadlock & positif palsu).
+     */
+    suspend fun execShellDetailed(command: String): ShellExecResult? = withContext(Dispatchers.IO) {
+        var process: ShizukuRemoteProcess? = null
         try {
             if (!Shizuku.pingBinder() || Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
                 return@withContext null
@@ -101,35 +120,65 @@ object ShizukuBridge {
                 isAccessible = true
             }
 
-            val process = newProcessMethod.invoke(
+            process = newProcessMethod.invoke(
                 null,
                 arrayOf("sh", "-c", command),
                 null,
                 null
             ) as ShizukuRemoteProcess
 
-            val output = BufferedReader(InputStreamReader(process.inputStream)).use { reader ->
-                reader.readText()
+            val activeProcess = process
+            val (stdout, stderr) = coroutineScope {
+                val outJob = async(Dispatchers.IO) {
+                    BufferedReader(InputStreamReader(activeProcess.inputStream)).use { it.readText() }
+                }
+                val errJob = async(Dispatchers.IO) {
+                    BufferedReader(InputStreamReader(activeProcess.errorStream)).use { it.readText() }
+                }
+                outJob.await() to errJob.await()
             }
-            process.waitFor()
-            process.destroy()
-            output
+
+            val exitCode = activeProcess.waitFor()
+            ShellExecResult(exitCode = exitCode, stdout = stdout, stderr = stderr)
         } catch (_: Exception) {
             null
+        } finally {
+            try {
+                process?.destroy()
+            } catch (_: Exception) {
+            }
         }
     }
 
+    suspend fun execShell(command: String): String? {
+        val result = execShellDetailed(command) ?: return null
+        return if (result.isSuccess) result.stdout else null
+    }
+
     /**
-     * Membaca terus fail PMIC kernel di /sys/class/power_supply/battery/
+     * Membaca nod perkakasan PMIC kernel daripada /sys/class/power_supply/ (battery, bms, qcom-battery, max170xx)
+     * serta sandaran dumpsys battery untuk kitaran cas dan baki kapasiti.
      */
     suspend fun readKernelBatteryHardware(context: Context): KernelBatteryHardwareInfo {
         if (!isReady(context)) return KernelBatteryHardwareInfo()
 
-        val cmd = "cat /sys/class/power_supply/battery/charge_full 2>/dev/null || echo -1; " +
-            "echo '---'; " +
-            "cat /sys/class/power_supply/battery/charge_full_design 2>/dev/null || echo -1; " +
-            "echo '---'; " +
-            "cat /sys/class/power_supply/battery/cycle_count 2>/dev/null || echo -1"
+        val cmd = listOf(
+            "read_first() { for f in "\$@"; do if [ -r "\$f" ]; then v=\$(cat "\$f" 2>/dev/null | head -n 1); if [ -n "\$v" ]; then echo "\$v"; return 0; fi; fi; done; echo -1; }",
+            "read_first /sys/class/power_supply/battery/charge_full /sys/class/power_supply/bms/charge_full /sys/class/power_supply/qcom-battery/charge_full /sys/class/power_supply/max170xx_battery/charge_full /sys/class/power_supply/battery/batt_full_capacity",
+            "echo '---'",
+            "read_first /sys/class/power_supply/battery/charge_full_design /sys/class/power_supply/bms/charge_full_design /sys/class/power_supply/qcom-battery/charge_full_design /sys/class/power_supply/max170xx_battery/charge_full_design",
+            "echo '---'",
+            "read_first /sys/class/power_supply/battery/cycle_count /sys/class/power_supply/bms/cycle_count /sys/class/power_supply/qcom-battery/cycle_count /sys/class/power_supply/max170xx_battery/cycle_count",
+            "echo '---'",
+            "read_first /sys/class/power_supply/battery/current_avg /sys/class/power_supply/bms/current_avg /sys/class/power_supply/qcom-battery/current_avg",
+            "echo '---'",
+            "read_first /sys/class/power_supply/battery/resistance /sys/class/power_supply/bms/resistance /sys/class/power_supply/qcom-battery/resistance",
+            "echo '---'",
+            "read_first /sys/class/power_supply/battery/charge_type /sys/class/power_supply/usb/real_type",
+            "echo '---'",
+            "dumpsys battery 2>/dev/null | grep -iE 'cycle|counter' || true"
+        ).joinToString("
+")
 
         val raw = execShell(cmd) ?: return KernelBatteryHardwareInfo()
         val parts = raw.split("---").map { it.trim() }
@@ -137,15 +186,34 @@ object ShizukuBridge {
         val fullRaw = parts.getOrNull(0)?.toLongOrNull() ?: -1L
         val designRaw = parts.getOrNull(1)?.toLongOrNull() ?: -1L
         val cycleRaw = parts.getOrNull(2)?.toIntOrNull() ?: -1
+        val currentAvgRaw = parts.getOrNull(3)?.toLongOrNull() ?: 0L
+        val resistanceRaw = parts.getOrNull(4)?.toLongOrNull() ?: -1L
+        val chargeTypeRaw = parts.getOrNull(5)?.takeIf {
+            it.isNotBlank() && it != "-1" && !it.equals("Unknown", ignoreCase = true) && !it.equals("N/A", ignoreCase = true)
+        }
+        val dumpsysExtra = parts.getOrNull(6).orEmpty()
 
         val fullMah = normalizeUahToMah(fullRaw)
         val designMah = normalizeUahToMah(designRaw)
-        val cycles = cycleRaw.takeIf { it >= 0 }
+        var cycles = cycleRaw.takeIf { it >= 0 }
+        if (cycles == null && dumpsysExtra.isNotBlank()) {
+            val m = Pattern.compile("cycle\s*count\s*:\s*(\d+)", Pattern.CASE_INSENSITIVE)
+                .matcher(dumpsysExtra)
+            if (m.find()) {
+                cycles = m.group(1)?.toIntOrNull()?.takeIf { it >= 0 }
+            }
+        }
+
+        val currentAvgMa = normalizeKernelCurrentMa(currentAvgRaw)
+        val resistanceMohm = normalizeKernelResistanceMohm(resistanceRaw)
 
         return KernelBatteryHardwareInfo(
             chargeFullMah = fullMah,
             chargeFullDesignMah = designMah,
-            cycleCount = cycles
+            cycleCount = cycles,
+            currentAvgMa = currentAvgMa,
+            resistanceMohm = resistanceMohm,
+            chargeType = chargeTypeRaw
         )
     }
 
@@ -153,6 +221,23 @@ object ShizukuBridge {
         if (raw <= 0L) return null
         val mah = if (raw > 100_000L) raw / 1000f else raw.toFloat()
         return mah.takeIf { it in 500f..25000f }
+    }
+
+    private fun normalizeKernelCurrentMa(raw: Long): Float? {
+        if (raw == 0L || raw == -1L) return null
+        val mag = abs(raw).toFloat()
+        val ma = if (mag > 10_000f) raw / 1000f else raw.toFloat()
+        return ma.takeIf { abs(it) in 1f..15_000f }
+    }
+
+    private fun normalizeKernelResistanceMohm(raw: Long): Float? {
+        if (raw <= 0L) return null
+        val mohm = when {
+            raw in 15_000L..1_000_000L -> raw / 1000f // mikro-ohm -> milli-ohm
+            raw in 15L..800L -> raw.toFloat()          // sudah dalam milli-ohm
+            else -> return null
+        }
+        return mohm.takeIf { it in 15f..800f }
     }
 
     /**
@@ -168,7 +253,7 @@ object ShizukuBridge {
 
         val lines = output.lines()
         var inPowerSection = false
-        val uidPattern = Pattern.compile("^\\s*Uid\\s+([a-zA-Z0-9_]+):\\s+([0-9.]+)")
+        val uidPattern = Pattern.compile("^\s*Uid\s+([a-zA-Z0-9_]+):\s+([0-9.]+)")
 
         for (line in lines) {
             if (line.contains("Estimated power use (mAh):")) {
@@ -176,7 +261,7 @@ object ShizukuBridge {
                 continue
             }
             if (inPowerSection) {
-                if (line.isBlank() || (!line.startsWith(" ") && !line.startsWith("\t"))) {
+                if (line.isBlank() || (!line.startsWith(" ") && !line.startsWith("	"))) {
                     if (resultMap.isNotEmpty()) break
                     continue
                 }
@@ -206,7 +291,7 @@ object ShizukuBridge {
         val clean = uidStr.trim().lowercase(Locale.US)
         clean.toIntOrNull()?.let { return it }
 
-        val match = Pattern.compile("^u(\\d+)a(\\d+)$").matcher(clean)
+        val match = Pattern.compile("^u(\d+)a(\d+)$").matcher(clean)
         if (match.find()) {
             val userId = match.group(1)?.toIntOrNull() ?: 0
             val appId = match.group(2)?.toIntOrNull() ?: return null
@@ -217,15 +302,15 @@ object ShizukuBridge {
 
     suspend fun restrictBackgroundViaShizuku(context: Context, packageName: String): Boolean {
         if (!isReady(context)) return false
-        val cmd = "cmd appops set $packageName RUN_IN_BACKGROUND ignore; " +
+        val cmd = "cmd appops set $packageName RUN_IN_BACKGROUND ignore && " +
             "cmd appops set $packageName RUN_ANY_IN_BACKGROUND ignore"
-        val res = execShell(cmd)
-        return res != null
+        val res = execShellDetailed(cmd)
+        return res?.isSuccess == true
     }
 
     suspend fun forceStopViaShizuku(context: Context, packageName: String): Boolean {
         if (!isReady(context)) return false
-        val res = execShell("am force-stop $packageName")
-        return res != null
+        val res = execShellDetailed("am force-stop $packageName")
+        return res?.isSuccess == true
     }
 }

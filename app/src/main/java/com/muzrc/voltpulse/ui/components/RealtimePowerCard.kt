@@ -45,6 +45,7 @@ fun RealtimePowerCard(
     }
 
     val currentSign = if (snapshot.currentNowMa > 0f) "+" else ""
+    val avgSign = if (snapshot.currentAverageMa > 0f) "+" else ""
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -126,8 +127,8 @@ fun RealtimePowerCard(
                 )
                 TelemetrySubItem(
                     label = stringResource(R.string.power_card_avg_ma),
-                    value = String.format(Locale.US, "%.0f mA", snapshot.currentAverageMa),
-                    valueColor = TextSecondary
+                    value = String.format(Locale.US, "%s%.0f mA", avgSign, snapshot.currentAverageMa),
+                    valueColor = if (snapshot.currentAverageMa > 0f) ChargeGreen else TextSecondary
                 )
             }
         }

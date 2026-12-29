@@ -15,6 +15,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -33,11 +34,27 @@ import com.muzrc.voltpulse.ui.theme.OverheatRed
 import com.muzrc.voltpulse.ui.theme.TextSecondary
 import java.util.Locale
 
+private data class ChartPoint(
+    val normalizedX: Float,
+    val level: Float,
+    val temperatureC: Float
+)
+
+private data class PreparedChartData(
+    val points: List<ChartPoint>,
+    val minTempText: String,
+    val maxTempText: String
+)
+
+private const val MAX_RENDERED_POINTS = 180
+
 @Composable
 fun TelemetryChartCanvas(
     logs: List<BatteryLogEntity>,
     modifier: Modifier = Modifier
 ) {
+    val prepared = remember(logs) { prepareChartData(logs) }
+
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -63,7 +80,7 @@ fun TelemetryChartCanvas(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            if (logs.size < 2) {
+            if (prepared.points.size < 2) {
                 Text(
                     text = stringResource(R.string.chart_collecting_data),
                     style = MaterialTheme.typography.bodyMedium,
@@ -90,16 +107,15 @@ fun TelemetryChartCanvas(
                         )
                     }
 
-                    val count = logs.size
-                    val stepX = width / (count - 1).coerceAtLeast(1)
+                    val points = prepared.points
 
-                    // 1. Lukis lengkung peratus bateri (0..100%)
+                    // 1. Lukis lengkung peratus bateri mengikut skala masa sebenar (0..100%)
                     val levelPath = Path()
                     val fillPath = Path()
 
-                    logs.forEachIndexed { index, log ->
-                        val x = index * stepX
-                        val normalizedY = 1f - (log.level.coerceIn(0, 100) / 100f)
+                    points.forEachIndexed { index, pt ->
+                        val x = pt.normalizedX * width
+                        val normalizedY = 1f - (pt.level.coerceIn(0f, 100f) / 100f)
                         val y = normalizedY * height
 
                         if (index == 0) {
@@ -112,7 +128,8 @@ fun TelemetryChartCanvas(
                         }
                     }
 
-                    fillPath.lineTo(width, height)
+                    val lastX = points.last().normalizedX * width
+                    fillPath.lineTo(lastX, height)
                     fillPath.close()
 
                     drawPath(
@@ -133,9 +150,9 @@ fun TelemetryChartCanvas(
 
                     // 2. Lukis lengkung suhu (skala 20°C hingga 50°C)
                     val tempPath = Path()
-                    logs.forEachIndexed { index, log ->
-                        val x = index * stepX
-                        val normTemp = ((log.temperatureC - 20f) / 30f).coerceIn(0f, 1f)
+                    points.forEachIndexed { index, pt ->
+                        val x = pt.normalizedX * width
+                        val normTemp = ((pt.temperatureC - 20f) / 30f).coerceIn(0f, 1f)
                         val y = (1f - normTemp) * height
                         if (index == 0) tempPath.moveTo(x, y) else tempPath.lineTo(x, y)
                     }
@@ -149,8 +166,6 @@ fun TelemetryChartCanvas(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                val minTemp = String.format(Locale.US, "%.1f", logs.minOf { it.temperatureC })
-                val maxTemp = String.format(Locale.US, "%.1f", logs.maxOf { it.temperatureC })
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -161,7 +176,11 @@ fun TelemetryChartCanvas(
                         color = ElectricCyan
                     )
                     Text(
-                        text = stringResource(R.string.chart_legend_temp, minTemp, maxTemp),
+                        text = stringResource(
+                            R.string.chart_legend_temp,
+                            prepared.minTempText,
+                            prepared.maxTempText
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = OverheatRed
                     )
@@ -169,4 +188,70 @@ fun TelemetryChartCanvas(
             }
         }
     }
+}
+
+private fun prepareChartData(logs: List<BatteryLogEntity>): PreparedChartData {
+    if (logs.size < 2) {
+        return PreparedChartData(emptyList(), "0.0", "0.0")
+    }
+
+    var minTemp = Float.MAX_VALUE
+    var maxTemp = Float.MIN_VALUE
+    var minTs = Long.MAX_VALUE
+    var maxTs = Long.MIN_VALUE
+
+    for (log in logs) {
+        if (log.temperatureC < minTemp) minTemp = log.temperatureC
+        if (log.temperatureC > maxTemp) maxTemp = log.temperatureC
+        if (log.timestamp < minTs) minTs = log.timestamp
+        if (log.timestamp > maxTs) maxTs = log.timestamp
+    }
+
+    val spanMs = (maxTs - minTs).coerceAtLeast(1L).toFloat()
+    val minTempText = String.format(Locale.US, "%.1f", minTemp)
+    val maxTempText = String.format(Locale.US, "%.1f", maxTemp)
+
+    if (logs.size <= MAX_RENDERED_POINTS) {
+        val directPoints = logs.map { log ->
+            ChartPoint(
+                normalizedX = ((log.timestamp - minTs) / spanMs).coerceIn(0f, 1f),
+                level = log.level.toFloat(),
+                temperatureC = log.temperatureC
+            )
+        }
+        return PreparedChartData(directPoints, minTempText, maxTempText)
+    }
+
+    // Downsampling mengikut baldi masa sebenar supaya graf lancar walaupun > 10,000 titik
+    val bucketCount = MAX_RENDERED_POINTS
+    val levelSums = FloatArray(bucketCount)
+    val tempMaxs = FloatArray(bucketCount) { Float.NEGATIVE_INFINITY }
+    val tsSums = DoubleArray(bucketCount)
+    val counts = IntArray(bucketCount)
+
+    for (log in logs) {
+        val ratio = ((log.timestamp - minTs) / spanMs).coerceIn(0f, 1f)
+        val bucket = (ratio * (bucketCount - 1)).toInt().coerceIn(0, bucketCount - 1)
+        levelSums[bucket] += log.level.toFloat()
+        if (log.temperatureC > tempMaxs[bucket]) tempMaxs[bucket] = log.temperatureC
+        tsSums[bucket] += (log.timestamp - minTs).toDouble()
+        counts[bucket] += 1
+    }
+
+    val reduced = ArrayList<ChartPoint>(bucketCount)
+    for (b in 0 until bucketCount) {
+        val c = counts[b]
+        if (c > 0) {
+            val avgOffset = (tsSums[b] / c).toFloat()
+            reduced.add(
+                ChartPoint(
+                    normalizedX = (avgOffset / spanMs).coerceIn(0f, 1f),
+                    level = levelSums[b] / c,
+                    temperatureC = tempMaxs[b]
+                )
+            )
+        }
+    }
+
+    return PreparedChartData(reduced, minTempText, maxTempText)
 }

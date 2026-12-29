@@ -36,6 +36,42 @@ data class BatteryTelemetrySnapshot(
 
 class BatteryTelemetryManager(private val context: Context) {
 
+    companion object {
+        private const val ROLLING_WINDOW_MS = 60_000L
+        private const val MAX_ROLLING_SAMPLES = 20
+
+        private val rollingLock = Any()
+        private var lastRollingChargingState: Boolean? = null
+        private val rollingCurrentSamples = ArrayDeque<Pair<Long, Float>>()
+
+        private fun updateAndComputeRollingAverageMa(
+            nowMs: Long,
+            currentNowMa: Float,
+            isCharging: Boolean
+        ): Float {
+            synchronized(rollingLock) {
+                if (lastRollingChargingState != null && lastRollingChargingState != isCharging) {
+                    rollingCurrentSamples.clear()
+                }
+                lastRollingChargingState = isCharging
+
+                if (abs(currentNowMa) > 1f) {
+                    rollingCurrentSamples.addLast(nowMs to currentNowMa)
+                }
+
+                val cutoff = nowMs - ROLLING_WINDOW_MS
+                while (rollingCurrentSamples.isNotEmpty() &&
+                    (rollingCurrentSamples.first().first < cutoff || rollingCurrentSamples.size > MAX_ROLLING_SAMPLES)
+                ) {
+                    rollingCurrentSamples.removeFirst()
+                }
+
+                if (rollingCurrentSamples.isEmpty()) return currentNowMa
+                return rollingCurrentSamples.map { it.second }.average().toFloat()
+            }
+        }
+    }
+
     private val batteryManager = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
     private val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
 
@@ -74,6 +110,7 @@ class BatteryTelemetryManager(private val context: Context) {
     }
 
     private fun parseIntent(intent: Intent?): BatteryTelemetrySnapshot {
+        val now = System.currentTimeMillis()
         val rawLevel = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
         val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
         val level = if (rawLevel >= 0 && scale > 0) ((rawLevel * 100f) / scale).toInt() else 0
@@ -121,19 +158,21 @@ class BatteryTelemetryManager(private val context: Context) {
         val rawCurrentAvg = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_AVERAGE)
 
         val normalizedNowMa = normalizeCurrentToMa(rawCurrentNow, isCharging)
-        val normalizedAvgMa = normalizeCurrentToMa(rawCurrentAvg, isCharging)
+        val hardwareAvgMa = normalizeCurrentToMa(rawCurrentAvg, isCharging)
+        val rollingAvgMa = updateAndComputeRollingAverageMa(now, normalizedNowMa, isCharging)
+        val effectiveAvgMa = if (abs(hardwareAvgMa) > 1f) hardwareAvgMa else rollingAvgMa
 
         val chargeCounterUah = batteryManager.getLongProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER)
 
         val powerWatts = (voltageMv / 1000f) * (abs(normalizedNowMa) / 1000f)
 
         return BatteryTelemetrySnapshot(
-            timestamp = System.currentTimeMillis(),
+            timestamp = now,
             level = level,
             voltageMv = voltageMv,
             temperatureC = temperatureC,
             currentNowMa = normalizedNowMa,
-            currentAverageMa = normalizedAvgMa,
+            currentAverageMa = effectiveAvgMa,
             powerWatts = powerWatts,
             chargeCounterUah = chargeCounterUah,
             cycleCount = cycleCount,

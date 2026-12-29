@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -41,6 +42,8 @@ fun HistoryScreen(
     viewModel: HistoryViewModel = viewModel()
 ) {
     val sessions by viewModel.sessions.collectAsState()
+    val currentLocale = Locale.getDefault()
+    val dateFormat = remember(currentLocale) { SimpleDateFormat("dd MMM, HH:mm", currentLocale) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -66,17 +69,19 @@ fun HistoryScreen(
             }
         } else {
             items(sessions, key = { it.sessionId }) { session ->
-                SessionHistoryCard(session = session)
+                SessionHistoryCard(session = session, dateFormat = dateFormat)
             }
         }
     }
 }
 
 @Composable
-private fun SessionHistoryCard(session: ChargeSessionEntity) {
+private fun SessionHistoryCard(
+    session: ChargeSessionEntity,
+    dateFormat: SimpleDateFormat
+) {
     val isCharge = session.sessionType == "CHARGE"
     val accentColor = if (isCharge) ChargeGreen else DischargeAmber
-    val dateFormat = SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault())
     val durationMs = (session.endTime - session.startTime).coerceAtLeast(0L)
     val durationText = formatHistoryDurationRes(durationMs)
     val sotText = formatHistoryDurationRes(session.screenOnDurationMs)

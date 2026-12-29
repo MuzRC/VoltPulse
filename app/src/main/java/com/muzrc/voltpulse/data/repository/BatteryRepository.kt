@@ -11,11 +11,22 @@ import com.muzrc.voltpulse.data.local.VoltPulseDatabase
 import com.muzrc.voltpulse.data.local.entity.BatteryHealthEntity
 import com.muzrc.voltpulse.data.local.entity.BatteryLogEntity
 import com.muzrc.voltpulse.data.local.entity.ChargeSessionEntity
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlin.math.abs
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class BatteryRepository(private val context: Context) {
+
+    companion object {
+        private const val WINDOW_REFRESH_MS = 15 * 60_000L
+        private const val KERNEL_POLL_MS = 60_000L
+        private const val STANDBY_SETTLE_AFTER_SCREEN_OFF_MS = 30_000L
+    }
 
     private val database = VoltPulseDatabase.getInstance(context)
     val dao = database.batteryDao()
@@ -25,9 +36,18 @@ class BatteryRepository(private val context: Context) {
         return telemetryManager.observeTelemetry(intervalMs)
     }
 
+    private fun observeRollingWindowStart(windowMs: Long): Flow<Long> = flow {
+        while (true) {
+            emit(System.currentTimeMillis() - windowMs)
+            delay(WINDOW_REFRESH_MS)
+        }
+    }
+
     fun observeRecentLogs(hoursBack: Int = 24): Flow<List<BatteryLogEntity>> {
-        val since = System.currentTimeMillis() - (hoursBack * 3600_000L)
-        return dao.getLogsSince(since)
+        val windowMs = hoursBack * 3_600_000L
+        return observeRollingWindowStart(windowMs).flatMapLatest { since ->
+            dao.getLogsSince(since)
+        }
     }
 
     fun observeRecentSessions(): Flow<List<ChargeSessionEntity>> {
@@ -64,38 +84,71 @@ class BatteryRepository(private val context: Context) {
     }
 
     private fun observeKernelHardwareInfo(): Flow<KernelBatteryHardwareInfo> = flow {
-        emit(ShizukuBridge.readKernelBatteryHardware(context))
+        while (true) {
+            emit(ShizukuBridge.readKernelBatteryHardware(context))
+            delay(KERNEL_POLL_MS)
+        }
     }
 
     fun observeLiveEstimates(): Flow<BatteryEstimates> {
-        val since24h = System.currentTimeMillis() - 86_400_000L
         return combine(
             observeLiveTelemetry(2000L),
             dao.getRecentHealthRecords(),
-            dao.getLogsSince(since24h),
+            observeRecentLogs(24),
             observeKernelHardwareInfo()
         ) { snapshot, healthHistory, logs, kernelInfo ->
             val designCap = BatteryHealthCalculator.getDesignCapacityMah(context)
-            val activeLogs = logs.filter { !it.isCharging && it.isScreenOn }
-            val standbyLogs = logs.filter { !it.isCharging && !it.isScreenOn }
+            val cutoff24h = snapshot.timestamp - 86_400_000L
+            val windowLogs = logs.filter { it.timestamp >= cutoff24h }
 
-            val avgActiveMa = if (activeLogs.isNotEmpty()) {
-                activeLogs.map { kotlin.math.abs(it.currentMa) }.average().toFloat()
-            } else null
+            val activeSamples = ArrayList<Float>()
+            val standbySamples = ArrayList<Float>()
+            var lastScreenOnTimestamp = 0L
 
-            val avgStandbyMa = if (standbyLogs.isNotEmpty()) {
-                standbyLogs.map { kotlin.math.abs(it.currentMa) }.average().toFloat()
-            } else null
+            for (log in windowLogs) {
+                if (log.isScreenOn) {
+                    lastScreenOnTimestamp = log.timestamp
+                }
+                if (log.isCharging) continue
+
+                val ma = abs(log.currentMa)
+                if (log.isScreenOn) {
+                    if (ma in 30f..4000f) {
+                        activeSamples.add(ma)
+                    }
+                } else {
+                    // Abaikan 30 saat pertama selepas skrin padam supaya arus CPU/modem sempat turun ke mod sedia
+                    val settledAfterScreenOff = lastScreenOnTimestamp == 0L ||
+                        (log.timestamp - lastScreenOnTimestamp) >= STANDBY_SETTLE_AFTER_SCREEN_OFF_MS
+                    if (settledAfterScreenOff && ma in 3f..350f) {
+                        standbySamples.add(ma)
+                    }
+                }
+            }
+
+            val medianActiveMa = computeMedian(activeSamples)
+            val medianStandbyMa = computeMedian(standbySamples)
 
             BatteryHealthCalculator.computeAllEstimates(
                 snapshot = snapshot,
                 designCapacityMah = designCap,
                 healthHistory = healthHistory,
-                avgActiveMa = avgActiveMa,
-                avgStandbyMa = avgStandbyMa,
-                recentLogs = logs.takeLast(20),
+                avgActiveMa = medianActiveMa,
+                avgStandbyMa = medianStandbyMa,
+                recentLogs = windowLogs.takeLast(120),
                 kernelInfo = kernelInfo
             )
+        }
+    }
+
+    private fun computeMedian(values: List<Float>): Float? {
+        if (values.isEmpty()) return null
+        val sorted = values.sorted()
+        val mid = sorted.size / 2
+        return if (sorted.size % 2 == 0) {
+            (sorted[mid - 1] + sorted[mid]) / 2f
+        } else {
+            sorted[mid]
         }
     }
 

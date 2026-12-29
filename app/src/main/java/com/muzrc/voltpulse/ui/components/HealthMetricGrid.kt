@@ -46,6 +46,7 @@ fun HealthMetricGrid(
     val sotFormatted = formatHoursToHmRes(estimates.remainingSotHours)
     val combinedFormatted = formatHoursToHmRes(estimates.remainingCombinedHours)
     val standbyFormatted = formatHoursToHmRes(estimates.remainingStandbyHours)
+    val displayCycleCount = estimates.kernelCycleCount ?: snapshot.cycleCount.takeIf { it >= 0 }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -119,9 +120,9 @@ fun HealthMetricGrid(
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary
                 )
-                if (snapshot.cycleCount >= 0) {
+                if (displayCycleCount != null && displayCycleCount >= 0) {
                     Text(
-                        text = stringResource(R.string.metric_cycles, snapshot.cycleCount),
+                        text = stringResource(R.string.metric_cycles, displayCycleCount),
                         style = MaterialTheme.typography.bodyMedium,
                         color = ElectricCyan
                     )
