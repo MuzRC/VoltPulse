@@ -368,4 +368,11 @@
     <string name="settings_btn_install_shizuku_apk">Fast Install via Shizuku (v%1$s)</string>
     <string name="settings_shizuku_install_success">VoltPulse v%1$s installed via Shizuku.</string>
     <string name="settings_shizuku_install_failed">Shizuku install failed: %1$s</string>
+
+    <!-- Realme UI / ColorOS Native Refresh Rate via WRITE_SECURE_SETTINGS -->
+    <string name="settings_autopower_refresh_desc_oplus_secure">Realme UI / ColorOS detected: up to %1$dHz • Switches directly via WRITE_SECURE_SETTINGS (works 24/7 even without Shizuku).</string>
+    <string name="settings_autopower_refresh_quick_label">Quick screen refresh mode (WRITE_SECURE_SETTINGS):</string>
+    <string name="settings_autopower_refresh_mode_auto">Auto</string>
+    <string name="settings_autopower_refresh_switched_msg">Screen refresh rate switched to %1$s.</string>
+    <string name="settings_autopower_refresh_switch_failed">Failed to switch screen refresh rate. Check WRITE_SECURE_SETTINGS permission.</string>
 </resources>

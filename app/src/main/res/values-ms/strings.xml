@@ -368,4 +368,11 @@
     <string name="settings_btn_install_shizuku_apk">Pasang Pantas via Shizuku (v%1$s)</string>
     <string name="settings_shizuku_install_success">VoltPulse v%1$s berjaya dipasang melalui Shizuku.</string>
     <string name="settings_shizuku_install_failed">Pemasangan Shizuku gagal: %1$s</string>
+
+    <!-- Kadar Segar Skrin Asli Realme UI / ColorOS melalui WRITE_SECURE_SETTINGS -->
+    <string name="settings_autopower_refresh_desc_oplus_secure">Realme UI / ColorOS dikesan: sehingga %1$dHz • Tukar terus melalui WRITE_SECURE_SETTINGS (berjalan 24/7 walau Shizuku berhenti).</string>
+    <string name="settings_autopower_refresh_quick_label">Mod kadar segar skrin pantas (WRITE_SECURE_SETTINGS):</string>
+    <string name="settings_autopower_refresh_mode_auto">Auto</string>
+    <string name="settings_autopower_refresh_switched_msg">Kadar segar skrin ditukar kepada %1$s.</string>
+    <string name="settings_autopower_refresh_switch_failed">Gagal menukar kadar segar skrin. Semak kebenaran WRITE_SECURE_SETTINGS.</string>
 </resources>

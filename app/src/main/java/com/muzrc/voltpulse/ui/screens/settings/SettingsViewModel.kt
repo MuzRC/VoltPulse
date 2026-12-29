@@ -347,6 +347,25 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         refreshAutoPowerState()
     }
 
+    fun setManualOplusRefreshMode(mode: Int) {
+        val ctx = getApplication<Application>()
+        viewModelScope.launch {
+            val ok = SystemPowerController.setOplusRefreshModeManually(ctx, mode)
+            refreshAutoPowerState()
+            _autoPowerFeedback.value = if (ok) {
+                val maxHz = _autoPowerState.value.maxSupportedRefreshRateHz.coerceAtLeast(90)
+                val label = when (mode) {
+                    SystemPowerController.OPLUS_REFRESH_MODE_HIGH -> "${maxHz}Hz"
+                    SystemPowerController.OPLUS_REFRESH_MODE_60HZ -> "60Hz"
+                    else -> LocaleHelper.getString(ctx, R.string.settings_autopower_refresh_mode_auto)
+                }
+                LocaleHelper.getString(ctx, R.string.settings_autopower_refresh_switched_msg, label)
+            } else {
+                LocaleHelper.getString(ctx, R.string.settings_autopower_refresh_switch_failed)
+            }
+        }
+    }
+
     fun adjustOverheatTriggerTemp(deltaC: Float) {
         val ctx = getApplication<Application>()
         val cur = _autoPowerConfig.value

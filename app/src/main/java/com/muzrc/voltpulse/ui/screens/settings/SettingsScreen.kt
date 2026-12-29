@@ -67,6 +67,7 @@ import com.muzrc.voltpulse.core.power.AutoPowerSaverReason
 import com.muzrc.voltpulse.core.power.AutoPowerSaverState
 import com.muzrc.voltpulse.core.power.ChargeAlertConfig
 import com.muzrc.voltpulse.core.power.StandbyBoosterStatus
+import com.muzrc.voltpulse.core.power.SystemPowerController
 import com.muzrc.voltpulse.core.shizuku.ShizukuStatus
 import com.muzrc.voltpulse.core.updater.DownloadStatus
 import com.muzrc.voltpulse.core.updater.GitHubUpdateManager
@@ -369,6 +370,7 @@ fun SettingsScreen(
                 onLowBatteryToggle = { viewModel.setAutoPowerLowBatteryEnabled(it) },
                 onReduceAnimationsToggle = { viewModel.setReduceAnimationsEnabled(it) },
                 onReduceRefreshRateToggle = { viewModel.setReduceRefreshRateEnabled(it) },
+                onSelectManualOplusRefreshMode = { viewModel.setManualOplusRefreshMode(it) },
                 onAdjustOverheatTrigger = { viewModel.adjustOverheatTriggerTemp(it) },
                 onAdjustOverheatRestore = { viewModel.adjustOverheatRestoreTemp(it) },
                 onAdjustLowBattTrigger = { viewModel.adjustLowBatteryTriggerLevel(it) },
@@ -1019,6 +1021,7 @@ private fun AutoPowerSaverCard(
     onLowBatteryToggle: (Boolean) -> Unit,
     onReduceAnimationsToggle: (Boolean) -> Unit,
     onReduceRefreshRateToggle: (Boolean) -> Unit,
+    onSelectManualOplusRefreshMode: (Int) -> Unit,
     onAdjustOverheatTrigger: (Float) -> Unit,
     onAdjustOverheatRestore: (Float) -> Unit,
     onAdjustLowBattTrigger: (Int) -> Unit,
@@ -1156,13 +1159,16 @@ private fun AutoPowerSaverCard(
 
             HorizontalDivider(color = DarkOutline)
 
-            val refreshDesc = if (state.supportsHighRefreshRate) {
-                stringResource(
+            val refreshDesc = when {
+                state.supportsOplusSecureRefreshRate -> stringResource(
+                    R.string.settings_autopower_refresh_desc_oplus_secure,
+                    state.maxSupportedRefreshRateHz.coerceAtLeast(90)
+                )
+                state.supportsHighRefreshRate -> stringResource(
                     R.string.settings_autopower_refresh_desc_supported,
                     state.maxSupportedRefreshRateHz
                 )
-            } else {
-                stringResource(
+                else -> stringResource(
                     R.string.settings_autopower_refresh_desc_60hz_only,
                     state.maxSupportedRefreshRateHz
                 )
@@ -1175,7 +1181,62 @@ private fun AutoPowerSaverCard(
                 switchColors = switchColors,
                 onCheckedChange = onReduceRefreshRateToggle
             )
-            if (state.supportsHighRefreshRate && config.reduceRefreshRateEnabled && shizukuStatus != ShizukuStatus.READY) {
+            if (state.supportsOplusSecureRefreshRate && state.hasPermission) {
+                val highHzLabel = "${state.maxSupportedRefreshRateHz.coerceAtLeast(90)}Hz"
+                val refreshModes = listOf(
+                    SystemPowerController.OPLUS_REFRESH_MODE_AUTO to stringResource(R.string.settings_autopower_refresh_mode_auto),
+                    SystemPowerController.OPLUS_REFRESH_MODE_60HZ to "60Hz",
+                    SystemPowerController.OPLUS_REFRESH_MODE_HIGH to highHzLabel
+                )
+                Text(
+                    text = stringResource(R.string.settings_autopower_refresh_quick_label),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextSecondary
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    refreshModes.forEach { (modeValue, label) ->
+                        val isSelected = state.currentOplusRefreshMode == modeValue
+                        if (isSelected) {
+                            Button(
+                                onClick = {},
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ElectricCyan,
+                                    contentColor = AmoledBlack
+                                )
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
+                                )
+                            }
+                        } else {
+                            OutlinedButton(
+                                onClick = { onSelectManualOplusRefreshMode(modeValue) },
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                border = BorderStroke(1.dp, DarkOutline)
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = TextPrimary,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            } else if (state.supportsHighRefreshRate && config.reduceRefreshRateEnabled && shizukuStatus != ShizukuStatus.READY) {
                 Text(
                     text = stringResource(R.string.settings_autopower_refresh_shizuku_note),
                     style = MaterialTheme.typography.labelSmall,

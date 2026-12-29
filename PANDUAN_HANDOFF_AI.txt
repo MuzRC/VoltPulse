@@ -144,8 +144,12 @@ REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
   - GitHubUpdateManager.kt & UpdateDialog.kt: Menambah `installApkViaShizuku()` (menggunakan aliran `pm install -r -S` melalui ShizukuBridge) serta butang **Pasang Pantas via Shizuku** (dengan parameter lalai serasi penuh bersama pemasang sistem biasa).
   - SettingsViewModel.kt, SettingsScreen.kt, values/strings.xml & values-ms/strings.xml: Menambah kad **Amaran Had Cas & Suhu Cas Pintar**, menyambungkan butang Pasang Pantas via Shizuku pada kad Kemas Kini & UpdateDialog, serta melengkapkan 26 sumber teks dwibahasa baharu (jumlah 320 kekunci sepadan EN/BM).
 
+- Sokongan Asli Kadar Segar 90Hz/120Hz Realme UI / ColorOS via WRITE_SECURE_SETTINGS:
+  - SystemPowerController.kt: Menambah pengesanan dan kawalan terus kunci `Settings.Secure` (`oplus_customize_screen_refresh_rate`: `0` = Auto, `1` = Tinggi 90Hz/maks, `2` = Standard 60Hz) menggunakan `WRITE_SECURE_SETTINGS` supaya penurunan ke 60Hz & pemulihan tepat ke mod asal berjalan 24/7 walaupun Shizuku berhenti atau selepas restart (menghormati pilihan manual 60Hz pengguna), penyelarasan `peak_refresh_rate` apabila Shizuku aktif, penambahbaikan pengesanan kadar maks skrin walaupun telefon sedang dalam mod 60Hz, serta suis manual pantas `setOplusRefreshModeManually()`.
+  - SettingsViewModel.kt, SettingsScreen.kt, values/strings.xml & values-ms/strings.xml: Menambah keterangan khas Realme UI / ColorOS (`WRITE_SECURE_SETTINGS`), butang suis pantas **Auto / 60Hz / 90Hz** terus pada kad Penjimatan Kuasa Automatik, serta 5 kekunci dwibahasa baharu (jumlah 326 kekunci sepadan EN/BM).
+
 ### 2. SEDANG DILAKSANAKAN
-- Fasa 3B (Penutup pelan naik taraf Fasa 1–3) sedia untuk diekstrak dan dipush ke branch main bagi mencetuskan binaan APK automatik di GitHub Actions dan ujian menyeluruh pada peranti.
+- Kemas kini sokongan asli 90Hz Realme UI / ColorOS melalui `WRITE_SECURE_SETTINGS` sedia untuk diekstrak dan dipush ke branch main bagi mencetuskan binaan APK automatik di GitHub Actions.
 
 ### 3. DALAM PERANCANGAN
-- Menunggu pengesahan binaan automatik GitHub Actions, pemasangan APK, dan ujian penuh semua ciri Fasa 1–3 (Dashboard, Sejarah bersih, Standby Booster, Penjimatan Kuasa Automatik + 90Hz→60Hz, Auto Deep Doze, Kawalan Aplikasi Shizuku, Amaran Had Cas Pintar, dan Pemasang Pantas APK Shizuku).
+- Menunggu pengesahan binaan automatik GitHub Actions, pemasangan APK, dan ujian suis pantas Auto / 60Hz / 90Hz serta automasi penuh pada peranti (dan pilihan Fasa 4 seperti statistik Deep Sleep % / Top Wakelocks, widget skrin utama, atau eksport CSV jika pengguna mahu).

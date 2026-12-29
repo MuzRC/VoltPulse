@@ -71,12 +71,15 @@ data class AutoPowerSaverState(
     val lastActionTimestamp: Long = 0L,
     val maxSupportedRefreshRateHz: Int = 60,
     val supportedRefreshRatesHz: List<Int> = listOf(60),
+    val supportsOplusSecureRefreshRate: Boolean = false,
+    val currentOplusRefreshMode: Int = -1,
     val animationsManaged: Boolean = false,
     val refreshRateManaged: Boolean = false,
     val deepDozeForcedByVoltPulse: Boolean = false,
     val standbyBoosterStatus: StandbyBoosterStatus = StandbyBoosterStatus()
 ) {
-    val supportsHighRefreshRate: Boolean get() = maxSupportedRefreshRateHz > 60
+    val supportsHighRefreshRate: Boolean
+        get() = maxSupportedRefreshRateHz > 60 || supportsOplusSecureRefreshRate
 }
 
 object SystemPowerController {
@@ -93,6 +96,12 @@ object SystemPowerController {
     private const val SETTING_WINDOW_ANIM = Settings.Global.WINDOW_ANIMATION_SCALE
     private const val SETTING_TRANSITION_ANIM = Settings.Global.TRANSITION_ANIMATION_SCALE
     private const val SETTING_ANIMATOR_ANIM = Settings.Global.ANIMATOR_DURATION_SCALE
+
+    // Tetapan sistem Settings.Secure khas Realme UI / ColorOS / OPlus (WRITE_SECURE_SETTINGS)
+    private const val SETTING_OPLUS_REFRESH_RATE = "oplus_customize_screen_refresh_rate"
+    const val OPLUS_REFRESH_MODE_AUTO = 0
+    const val OPLUS_REFRESH_MODE_HIGH = 1
+    const val OPLUS_REFRESH_MODE_60HZ = 2
 
     // Kunci konfigurasi
     private const val KEY_ENABLED = "auto_power_enabled"
@@ -121,6 +130,8 @@ object SystemPowerController {
     private const val KEY_REFRESH_MANAGED = "refresh_managed_by_voltpulse"
     private const val KEY_SAVED_PEAK_REFRESH = "saved_peak_refresh_raw"
     private const val KEY_SAVED_MIN_REFRESH = "saved_min_refresh_raw"
+    private const val KEY_OPLUS_REFRESH_MANAGED = "oplus_refresh_managed_by_voltpulse"
+    private const val KEY_SAVED_OPLUS_REFRESH_MODE = "saved_oplus_refresh_mode"
 
     private const val KEY_DEEP_DOZE_FORCED = "deep_doze_forced_by_voltpulse"
 
@@ -165,20 +176,52 @@ object SystemPowerController {
         ) == PackageManager.PERMISSION_GRANTED
     }
 
-    fun detectSupportedRefreshRatesHz(context: Context): List<Int> {
+    fun getCurrentOplusRefreshRateMode(context: Context): Int {
         return try {
-            val dm = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
-                ?: return listOf(60)
-            val display = dm.getDisplay(Display.DEFAULT_DISPLAY) ?: return listOf(60)
-            val rates = display.supportedModes
-                .map { it.refreshRate.roundToInt() }
-                .filter { it in 30..240 }
-                .distinct()
-                .sorted()
-            if (rates.isNotEmpty()) rates else listOf(60)
+            Settings.Secure.getInt(context.contentResolver, SETTING_OPLUS_REFRESH_RATE, -1)
         } catch (_: Exception) {
-            listOf(60)
+            -1
         }
+    }
+
+    fun isOplusRefreshRateSupported(context: Context): Boolean {
+        return getCurrentOplusRefreshRateMode(context) >= 0
+    }
+
+    fun detectSupportedRefreshRatesHz(context: Context): List<Int> {
+        val detected = mutableSetOf<Int>()
+        try {
+            val dm = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
+            val display = dm?.getDisplay(Display.DEFAULT_DISPLAY)
+            display?.supportedModes?.forEach { mode ->
+                val hz = mode.refreshRate.roundToInt()
+                if (hz in 30..240) detected.add(hz)
+            }
+        } catch (_: Exception) {
+        }
+
+        // Semak kunci Realme UI / ColorOS jika skrin sedang terkunci pada 60Hz semasa disemak
+        if (isOplusRefreshRateSupported(context)) {
+            val cr = context.contentResolver
+            val minSysHz = try {
+                Settings.System.getFloat(cr, "min_refresh_rate", 0f).roundToInt()
+            } catch (_: Exception) {
+                0
+            }
+            val peakSysHz = try {
+                Settings.System.getFloat(cr, "peak_refresh_rate", 0f).roundToInt()
+            } catch (_: Exception) {
+                0
+            }
+            if (minSysHz in 61..240) detected.add(minSysHz)
+            if (peakSysHz in 61..240) detected.add(peakSysHz)
+            if ((detected.maxOrNull() ?: 60) <= 60) {
+                detected.add(90)
+            }
+        }
+
+        if (detected.isEmpty()) detected.add(60)
+        return detected.sorted()
     }
 
     fun detectMaxSupportedRefreshRateHz(context: Context): Int {
@@ -260,8 +303,13 @@ object SystemPowerController {
         if (!config.enabled) {
             resetDebounceCounters()
             restoreIfManaged(context)
-        } else if (!config.reduceAnimationsEnabled) {
-            restoreAnimationScalesIfManaged(context)
+        } else {
+            if (!config.reduceAnimationsEnabled) {
+                restoreAnimationScalesIfManaged(context)
+            }
+            if (!config.reduceRefreshRateEnabled) {
+                restoreOplusRefreshRateIfManaged(context)
+            }
         }
     }
 
@@ -484,6 +532,10 @@ object SystemPowerController {
         val lastTs = p.getLong(KEY_LAST_ACTION_TS, 0L)
         val rates = detectSupportedRefreshRatesHz(context)
         val maxHz = rates.maxOrNull() ?: 60
+        val oplusMode = getCurrentOplusRefreshRateMode(context)
+        val oplusSupported = oplusMode >= 0
+        val refreshManagedAny = p.getBoolean(KEY_REFRESH_MANAGED, false) ||
+            p.getBoolean(KEY_OPLUS_REFRESH_MANAGED, false)
 
         return AutoPowerSaverState(
             hasPermission = hasWriteSecureSettingsPermission(context),
@@ -493,8 +545,10 @@ object SystemPowerController {
             lastActionTimestamp = lastTs,
             maxSupportedRefreshRateHz = maxHz,
             supportedRefreshRatesHz = rates,
+            supportsOplusSecureRefreshRate = oplusSupported,
+            currentOplusRefreshMode = oplusMode,
             animationsManaged = p.getBoolean(KEY_ANIM_MANAGED, false),
-            refreshRateManaged = p.getBoolean(KEY_REFRESH_MANAGED, false),
+            refreshRateManaged = refreshManagedAny,
             deepDozeForcedByVoltPulse = p.getBoolean(KEY_DEEP_DOZE_FORCED, false),
             standbyBoosterStatus = readStandbyBoosterStatus(context)
         )
@@ -508,7 +562,8 @@ object SystemPowerController {
         val p = prefs(context)
         val managed = p.getBoolean(KEY_MANAGED_BY_VOLTPULSE, false)
         val animManaged = p.getBoolean(KEY_ANIM_MANAGED, false)
-        if (!managed && !animManaged) return false
+        val oplusRefreshManaged = p.getBoolean(KEY_OPLUS_REFRESH_MANAGED, false)
+        if (!managed && !animManaged && !oplusRefreshManaged) return false
 
         val hasPerm = hasWriteSecureSettingsPermission(context)
         val restoredLowPower = if (managed && hasPerm && isSystemLowPowerEnabled(context)) {
@@ -521,6 +576,12 @@ object SystemPowerController {
             restoreAnimationScalesIfManaged(context)
         }
 
+        val restoredOplus = if (oplusRefreshManaged) {
+            restoreOplusRefreshRateIfManaged(context)
+        } else {
+            false
+        }
+
         if (managed && (restoredLowPower || !hasPerm)) {
             p.edit()
                 .putBoolean(KEY_MANAGED_BY_VOLTPULSE, false)
@@ -529,7 +590,7 @@ object SystemPowerController {
                 .apply()
             resetDebounceCounters()
         }
-        return restoredLowPower
+        return restoredLowPower || restoredOplus
     }
 
     /**
@@ -555,7 +616,7 @@ object SystemPowerController {
 
         if (!config.enabled) {
             resetDebounceCounters()
-            if (managedByApp || p.getBoolean(KEY_ANIM_MANAGED, false)) {
+            if (managedByApp || p.getBoolean(KEY_ANIM_MANAGED, false) || p.getBoolean(KEY_OPLUS_REFRESH_MANAGED, false)) {
                 restoreIfManaged(context)
             }
             return
@@ -573,6 +634,7 @@ object SystemPowerController {
         // dan pulihkan animasi serta mulakan tempoh cooldown.
         if (managedByApp && !systemLowPower) {
             restoreAnimationScalesIfManaged(context)
+            restoreOplusRefreshRateIfManaged(context)
             p.edit()
                 .putBoolean(KEY_MANAGED_BY_VOLTPULSE, false)
                 .putString(KEY_ACTIVE_REASON, AutoPowerSaverReason.NONE.name)
@@ -631,6 +693,9 @@ object SystemPowerController {
                         if (config.reduceAnimationsEnabled) {
                             applyReducedAnimationScales(context)
                         }
+                        if (config.reduceRefreshRateEnabled && isOplusRefreshRateSupported(context)) {
+                            applyOplus60HzCap(context)
+                        }
                         p.edit()
                             .putBoolean(KEY_MANAGED_BY_VOLTPULSE, true)
                             .putString(KEY_ACTIVE_REASON, triggerReason.name)
@@ -654,6 +719,12 @@ object SystemPowerController {
                 if (config.reduceAnimationsEnabled && !p.getBoolean(KEY_ANIM_MANAGED, false)) {
                     applyReducedAnimationScales(context)
                 }
+                if (config.reduceRefreshRateEnabled &&
+                    isOplusRefreshRateSupported(context) &&
+                    !p.getBoolean(KEY_OPLUS_REFRESH_MANAGED, false)
+                ) {
+                    applyOplus60HzCap(context)
+                }
             } else if (shouldRestore) {
                 if (lastRestoreDebounceTs == 0L || (now - lastRestoreDebounceTs) >= MIN_DEBOUNCE_SAMPLE_GAP_MS) {
                     consecutiveRestoreTicks += 1
@@ -663,6 +734,7 @@ object SystemPowerController {
                 if (consecutiveRestoreTicks >= REQUIRED_DEBOUNCE_TICKS && cooldownPassed) {
                     if (setSystemLowPowerMode(context, false)) {
                         restoreAnimationScalesIfManaged(context)
+                        restoreOplusRefreshRateIfManaged(context)
                         p.edit()
                             .putBoolean(KEY_MANAGED_BY_VOLTPULSE, false)
                             .putString(KEY_ACTIVE_REASON, AutoPowerSaverReason.NONE.name)
@@ -696,8 +768,18 @@ object SystemPowerController {
         val refreshManaged = p.getBoolean(KEY_REFRESH_MANAGED, false)
         val maxHz = detectMaxSupportedRefreshRateHz(context)
 
-        // 1. Kawalan Refresh Rate dinamik (60Hz semasa aktif -> pulih ke 90Hz/120Hz asal)
-        if (config.enabled && config.reduceRefreshRateEnabled && managedPowerSaver && maxHz > 60) {
+        // 1. Kawalan Refresh Rate dinamik:
+        //    - Realme UI / ColorOS / OPlus: oplus_customize_screen_refresh_rate diurus terus via WRITE_SECURE_SETTINGS (24/7).
+        //    - Jika Shizuku aktif, selaraskan juga peak_refresh_rate supaya tiada konflik pada ROM.
+        val oplusSupported = isOplusRefreshRateSupported(context)
+        val oplusManaged = p.getBoolean(KEY_OPLUS_REFRESH_MANAGED, false)
+        val shouldCapViaShizuku = config.enabled &&
+            config.reduceRefreshRateEnabled &&
+            managedPowerSaver &&
+            maxHz > 60 &&
+            (!oplusSupported || oplusManaged)
+
+        if (shouldCapViaShizuku) {
             if (!refreshManaged && ShizukuBridge.isReady(context)) {
                 val currentRates = ShizukuBridge.readRefreshRateSettings(context)
                 if (ShizukuBridge.setRefreshRateHz(context, 60.0f)) {
@@ -733,9 +815,10 @@ object SystemPowerController {
     }
 
     suspend fun restoreRefreshRateIfManaged(context: Context): Boolean {
+        val oplusRestored = restoreOplusRefreshRateIfManaged(context)
         val p = prefs(context)
-        if (!p.getBoolean(KEY_REFRESH_MANAGED, false)) return false
-        if (!ShizukuBridge.isReady(context)) return false
+        if (!p.getBoolean(KEY_REFRESH_MANAGED, false)) return oplusRestored
+        if (!ShizukuBridge.isReady(context)) return oplusRestored
 
         val savedPeak = p.getString(KEY_SAVED_PEAK_REFRESH, "null")
         val savedMin = p.getString(KEY_SAVED_MIN_REFRESH, "null")
@@ -744,7 +827,91 @@ object SystemPowerController {
         if (ok) {
             p.edit().putBoolean(KEY_REFRESH_MANAGED, false).apply()
         }
+        return oplusRestored || ok
+    }
+
+    /**
+     * Suis manual pantas kadar segar skrin Realme UI / ColorOS menerusi WRITE_SECURE_SETTINGS:
+     * 0 = Auto, 1 = Tinggi (90Hz/maks), 2 = Standard (60Hz).
+     * Jika Shizuku aktif, turut menyelaraskan peak_refresh_rate agar tiada sekatan silang.
+     */
+    suspend fun setOplusRefreshModeManually(context: Context, mode: Int): Boolean {
+        if (!hasWriteSecureSettingsPermission(context) || !isOplusRefreshRateSupported(context)) {
+            return false
+        }
+        val safeMode = when (mode) {
+            OPLUS_REFRESH_MODE_AUTO,
+            OPLUS_REFRESH_MODE_HIGH,
+            OPLUS_REFRESH_MODE_60HZ -> mode
+            else -> OPLUS_REFRESH_MODE_AUTO
+        }
+
+        val secureOk = putSecureIntSafe(context, SETTING_OPLUS_REFRESH_RATE, safeMode)
+        if (!secureOk) return false
+
+        // Pilihan manual pengguna mengatasi pemilikan automatik VoltPulse
+        prefs(context).edit()
+            .putBoolean(KEY_OPLUS_REFRESH_MANAGED, false)
+            .putBoolean(KEY_REFRESH_MANAGED, false)
+            .apply()
+
+        if (ShizukuBridge.isReady(context)) {
+            val maxHz = detectMaxSupportedRefreshRateHz(context).coerceAtLeast(90)
+            when (safeMode) {
+                OPLUS_REFRESH_MODE_60HZ -> {
+                    ShizukuBridge.setRefreshRateHz(context, 60.0f)
+                }
+                OPLUS_REFRESH_MODE_HIGH -> {
+                    ShizukuBridge.execShellDetailed(
+                        "settings put system peak_refresh_rate ${maxHz}.0 && settings put system min_refresh_rate ${maxHz}.0"
+                    )
+                }
+                OPLUS_REFRESH_MODE_AUTO -> {
+                    ShizukuBridge.execShellDetailed(
+                        "settings put system peak_refresh_rate ${maxHz}.0 && settings delete system min_refresh_rate 2>/dev/null || true"
+                    )
+                }
+            }
+        }
+        return true
+    }
+
+    private fun applyOplus60HzCap(context: Context): Boolean {
+        if (!hasWriteSecureSettingsPermission(context) || !isOplusRefreshRateSupported(context)) {
+            return false
+        }
+        val p = prefs(context)
+        val currentMode = getCurrentOplusRefreshRateMode(context)
+
+        if (!p.getBoolean(KEY_OPLUS_REFRESH_MANAGED, false)) {
+            // Jika pengguna sendiri sudah memilih 60Hz (mod 2), hormati pilihan manual dan jangan ambil alih
+            if (currentMode == OPLUS_REFRESH_MODE_60HZ || currentMode < 0) {
+                return false
+            }
+            p.edit().putInt(KEY_SAVED_OPLUS_REFRESH_MODE, currentMode).apply()
+        }
+
+        val ok = putSecureIntSafe(context, SETTING_OPLUS_REFRESH_RATE, OPLUS_REFRESH_MODE_60HZ)
+        if (ok) {
+            p.edit().putBoolean(KEY_OPLUS_REFRESH_MANAGED, true).apply()
+        }
         return ok
+    }
+
+    @Synchronized
+    fun restoreOplusRefreshRateIfManaged(context: Context): Boolean {
+        val p = prefs(context)
+        if (!p.getBoolean(KEY_OPLUS_REFRESH_MANAGED, false)) return false
+
+        var restored = false
+        if (hasWriteSecureSettingsPermission(context) && isOplusRefreshRateSupported(context)) {
+            val savedMode = p.getInt(KEY_SAVED_OPLUS_REFRESH_MODE, OPLUS_REFRESH_MODE_HIGH)
+                .takeIf { it >= 0 && it != OPLUS_REFRESH_MODE_60HZ }
+                ?: OPLUS_REFRESH_MODE_HIGH
+            restored = putSecureIntSafe(context, SETTING_OPLUS_REFRESH_RATE, savedMode)
+        }
+        p.edit().putBoolean(KEY_OPLUS_REFRESH_MANAGED, false).apply()
+        return restored
     }
 
     suspend fun unforceDeepDozeIfManaged(context: Context): Boolean {
@@ -813,6 +980,16 @@ object SystemPowerController {
 
     private fun setSystemLowPowerMode(context: Context, enabled: Boolean): Boolean {
         return putGlobalIntSafe(context, SETTING_LOW_POWER, if (enabled) 1 else 0)
+    }
+
+    private fun putSecureIntSafe(context: Context, key: String, value: Int): Boolean {
+        return try {
+            Settings.Secure.putInt(context.contentResolver, key, value)
+        } catch (_: SecurityException) {
+            false
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun putGlobalIntSafe(context: Context, key: String, value: Int): Boolean {
