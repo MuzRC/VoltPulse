@@ -1,6 +1,6 @@
 {
-  "latestVersion": "1.0.37",
-  "versionCode": 37,
-  "releaseNotes": "Hotfix Phase 1: Fix Kotlin string escapes in ShizukuBridge.kt",
-  "downloadUrl": "https://github.com/MuzRC/VoltPulse/releases/download/v1.0.37/VoltPulse-v1.0.37-signed.apk"
+  "latestVersion": "1.0.39",
+  "versionCode": 39,
+  "releaseNotes": "Phase 2A+2B: Add Shizuku Super-Grant, Standby Booster, dynamic refresh rate (90Hz/120Hz->60Hz), custom thresholds & Auto Deep Doze UI",
+  "downloadUrl": "https://github.com/MuzRC/VoltPulse/releases/download/v1.0.39/VoltPulse-v1.0.39-signed.apk"
 }
