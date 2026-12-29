@@ -34,6 +34,31 @@ class BatteryRepository(private val context: Context) {
         return dao.getRecentSessions(50)
     }
 
+    fun observeLatestSession(): Flow<ChargeSessionEntity?> {
+        return dao.observeLatestSession()
+    }
+
+    fun observeLatestDischargeSession(): Flow<ChargeSessionEntity?> {
+        return dao.observeLatestDischargeSession()
+    }
+
+    suspend fun cleanupMicroSessions() {
+        val now = System.currentTimeMillis()
+        dao.deleteStaleMicroSessions(
+            staleBeforeTimestamp = now - 120_000L,
+            minDurationMs = 60_000L,
+            minMah = 20f,
+            hardMinDurationMs = 20_000L
+        )
+        val latest = dao.getLatestSession()
+        dao.deleteMicroSessionsExcluding(
+            excludeSessionId = latest?.sessionId ?: -1L,
+            minDurationMs = 60_000L,
+            minMah = 20f,
+            hardMinDurationMs = 20_000L
+        )
+    }
+
     fun observeHealthHistory(): Flow<List<BatteryHealthEntity>> {
         return dao.getRecentHealthRecords()
     }

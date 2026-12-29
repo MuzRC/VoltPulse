@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.muzrc.voltpulse.R
 import com.muzrc.voltpulse.data.local.entity.ChargeSessionEntity
-import com.muzrc.voltpulse.ui.components.formatHoursToHm
 import com.muzrc.voltpulse.ui.theme.ChargeGreen
 import com.muzrc.voltpulse.ui.theme.DarkOutline
 import com.muzrc.voltpulse.ui.theme.DarkSurface
@@ -78,10 +77,9 @@ private fun SessionHistoryCard(session: ChargeSessionEntity) {
     val isCharge = session.sessionType == "CHARGE"
     val accentColor = if (isCharge) ChargeGreen else DischargeAmber
     val dateFormat = SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault())
-    val durationHours = ((session.endTime - session.startTime).coerceAtLeast(0L)) / 3_600_000f
-    val sotHours = session.screenOnDurationMs / 3_600_000f
-    val durationText = formatHoursToHm(durationHours)
-    val sotText = formatHoursToHm(sotHours)
+    val durationMs = (session.endTime - session.startTime).coerceAtLeast(0L)
+    val durationText = formatHistoryDurationRes(durationMs)
+    val sotText = formatHistoryDurationRes(session.screenOnDurationMs)
     val peakTempText = String.format(Locale.US, "%.1f", session.maxTemperatureC)
 
     Card(
@@ -152,4 +150,14 @@ private fun SessionHistoryCard(session: ChargeSessionEntity) {
             }
         }
     }
+}
+
+@Composable
+private fun formatHistoryDurationRes(durationMs: Long): String {
+    if (durationMs <= 0L) return "--"
+    if (durationMs < 60_000L) return stringResource(R.string.time_less_than_min)
+    val totalMinutes = (durationMs / 60_000L).toInt().coerceAtMost(999 * 60)
+    val h = totalMinutes / 60
+    val m = totalMinutes % 60
+    return stringResource(R.string.time_format_hm, h, m)
 }

@@ -3,6 +3,7 @@
     <string name="app_name">VoltPulse</string>
     <string name="common_unknown_error">Ralat tidak diketahui</string>
     <string name="time_format_hm">%1$dj %2$dm</string>
+    <string name="time_less_than_min">&lt; 1m</string>
 
     <!-- Navigasi -->
     <string name="nav_dashboard">Utama</string>
@@ -62,6 +63,18 @@
     <string name="power_card_voltage">VOLTAN</string>
     <string name="power_card_temp">SUHU SEL</string>
     <string name="power_card_avg_ma">PURATA mA</string>
+
+    <!-- Kad Masa Sejak Cabut Cas (Utama) -->
+    <string name="unplugged_card_title">MASA SEJAK CABUT CAS</string>
+    <string name="unplugged_badge_battery">GUNA BATERI</string>
+    <string name="unplugged_badge_charging">MENGECAS</string>
+    <string name="unplugged_status_charging">Sedang Mengecas</string>
+    <string name="unplugged_last_duration">Lepas: %1$s</string>
+    <string name="unplugged_since_time">Dicabut %1$s</string>
+    <string name="unplugged_sot_value">SOT: %1$s</string>
+    <string name="unplugged_last_cycle_levels">Kitaran lepas: %1$d%% → %2$d%%</string>
+    <string name="unplugged_waiting_unplug">Penjejakan bermula selepas cas dicabut</string>
+    <string name="unplugged_charging_hint">Pemasa bermula sebaik pengecas dicabut</string>
 
     <!-- Grid Metrik Kesihatan -->
     <string name="metric_battery_health">KESIHATAN BATERI</string>

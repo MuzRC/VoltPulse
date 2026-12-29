@@ -3,6 +3,7 @@
     <string name="app_name">VoltPulse</string>
     <string name="common_unknown_error">Unknown error</string>
     <string name="time_format_hm">%1$dh %2$dm</string>
+    <string name="time_less_than_min">&lt; 1m</string>
 
     <!-- Navigation -->
     <string name="nav_dashboard">Dashboard</string>
@@ -62,6 +63,18 @@
     <string name="power_card_voltage">VOLTAGE</string>
     <string name="power_card_temp">CELL TEMP</string>
     <string name="power_card_avg_ma">AVG mA</string>
+
+    <!-- Time Since Unplugged Card (Dashboard) -->
+    <string name="unplugged_card_title">TIME SINCE UNPLUGGED</string>
+    <string name="unplugged_badge_battery">ON BATTERY</string>
+    <string name="unplugged_badge_charging">CHARGING</string>
+    <string name="unplugged_status_charging">Charging</string>
+    <string name="unplugged_last_duration">Last: %1$s</string>
+    <string name="unplugged_since_time">Unplugged %1$s</string>
+    <string name="unplugged_sot_value">SOT: %1$s</string>
+    <string name="unplugged_last_cycle_levels">Last cycle: %1$d%% → %2$d%%</string>
+    <string name="unplugged_waiting_unplug">Tracking starts on next unplug</string>
+    <string name="unplugged_charging_hint">Timer resets &amp; starts when unplugged</string>
 
     <!-- Health Metric Grid -->
     <string name="metric_battery_health">BATTERY HEALTH</string>

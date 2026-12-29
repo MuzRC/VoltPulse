@@ -46,6 +46,49 @@ interface BatteryDao {
     @Query("SELECT * FROM charge_sessions ORDER BY start_time DESC LIMIT 1")
     suspend fun getLatestSession(): ChargeSessionEntity?
 
+    @Query("SELECT * FROM charge_sessions ORDER BY start_time DESC LIMIT 1")
+    fun observeLatestSession(): Flow<ChargeSessionEntity?>
+
+    @Query("SELECT * FROM charge_sessions WHERE session_type = 'DISCHARGE' ORDER BY start_time DESC LIMIT 1")
+    fun observeLatestDischargeSession(): Flow<ChargeSessionEntity?>
+
+    @Query("DELETE FROM charge_sessions WHERE session_id = :sessionId")
+    suspend fun deleteSessionById(sessionId: Long)
+
+    @Query(
+        """
+        DELETE FROM charge_sessions
+        WHERE session_id != :excludeSessionId
+          AND (
+            ((end_time - start_time) < :minDurationMs AND ABS(end_level - start_level) = 0 AND mah_transferred < :minMah)
+            OR ((end_time - start_time) < :hardMinDurationMs AND ABS(end_level - start_level) = 0)
+          )
+        """
+    )
+    suspend fun deleteMicroSessionsExcluding(
+        excludeSessionId: Long,
+        minDurationMs: Long = 60_000L,
+        minMah: Float = 20f,
+        hardMinDurationMs: Long = 20_000L
+    ): Int
+
+    @Query(
+        """
+        DELETE FROM charge_sessions
+        WHERE end_time < :staleBeforeTimestamp
+          AND (
+            ((end_time - start_time) < :minDurationMs AND ABS(end_level - start_level) = 0 AND mah_transferred < :minMah)
+            OR ((end_time - start_time) < :hardMinDurationMs AND ABS(end_level - start_level) = 0)
+          )
+        """
+    )
+    suspend fun deleteStaleMicroSessions(
+        staleBeforeTimestamp: Long,
+        minDurationMs: Long = 60_000L,
+        minMah: Float = 20f,
+        hardMinDurationMs: Long = 20_000L
+    ): Int
+
     // --- App Usage Snapshots ---
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAppUsageBatch(usages: List<AppUsageEntity>)

@@ -33,6 +33,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.Locale
 import kotlin.math.abs
 
@@ -42,15 +44,32 @@ class BatteryMonitorService : Service() {
         const val CHANNEL_ID = "voltpulse_telemetry_channel"
         const val NOTIFICATION_ID = 1001
         private const val BUFFER_FLUSH_SIZE = 15
+
+        // Penapisan debounce & sesi mikro untuk elak sesi berganda semasa handshake pengecas
+        private const val TRANSITION_DEBOUNCE_MS = 8_000L
+        private const val MICRO_SESSION_MIN_DURATION_MS = 60_000L
+        private const val MICRO_SESSION_HARD_MIN_DURATION_MS = 20_000L
+        private const val MICRO_SESSION_MIN_MAH = 20f
+        private const val RESUME_SAME_TYPE_MAX_GAP_MS = 120_000L
+        private const val STALE_SESSION_CUTOFF_MS = 120_000L
+        private const val MAX_INTEGRATION_DELTA_MS = 10 * 60_000L
+        private const val MAX_SOT_SLICE_MS = 120_000L
     }
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val tickMutex = Mutex()
     private lateinit var telemetryManager: BatteryTelemetryManager
     private lateinit var powerManager: PowerManager
     private val dao by lazy { VoltPulseDatabase.getInstance(this).batteryDao() }
 
     private val logBuffer = mutableListOf<BatteryLogEntity>()
     private var activeSession: ChargeSessionEntity? = null
+    private var sessionInitialized: Boolean = false
+    private var pendingTransitionType: String? = null
+    private var pendingTransitionStartSnapshot: BatteryTelemetrySnapshot? = null
+    private var pendingConfirmJob: Job? = null
+    private var lastTickWasScreenOn: Boolean = false
+
     private var lastSampleTimestamp: Long = 0L
     private var lastRecordedLevel: Int = -1
     private var samplingJob: Job? = null
@@ -58,13 +77,17 @@ class BatteryMonitorService : Service() {
     private val systemEventReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
-                Intent.ACTION_BATTERY_CHANGED,
                 Intent.ACTION_POWER_CONNECTED,
                 Intent.ACTION_POWER_DISCONNECTED,
                 Intent.ACTION_SCREEN_ON,
                 Intent.ACTION_SCREEN_OFF -> {
                     serviceScope.launch {
                         processTelemetryTick(forceRecord = true)
+                    }
+                }
+                Intent.ACTION_BATTERY_CHANGED -> {
+                    serviceScope.launch {
+                        processTelemetryTick(forceRecord = false)
                     }
                 }
             }
@@ -79,6 +102,7 @@ class BatteryMonitorService : Service() {
         super.onCreate()
         telemetryManager = BatteryTelemetryManager(this)
         powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        lastTickWasScreenOn = powerManager.isInteractive
 
         createNotificationChannel()
         startForeground(NOTIFICATION_ID, buildNotification(telemetryManager.readCurrentSnapshot()))
@@ -110,9 +134,12 @@ class BatteryMonitorService : Service() {
             unregisterReceiver(systemEventReceiver)
         } catch (_: IllegalArgumentException) {
         }
+        pendingConfirmJob?.cancel()
         samplingJob?.cancel()
         serviceScope.launch {
-            flushBufferToDatabase()
+            tickMutex.withLock {
+                flushBufferToDatabase()
+            }
             serviceScope.cancel()
         }
         super.onDestroy()
@@ -120,7 +147,6 @@ class BatteryMonitorService : Service() {
 
     private fun startAdaptiveSamplingLoop() {
         samplingJob = serviceScope.launch {
-            activeSession = dao.getLatestSession()
             while (isActive) {
                 processTelemetryTick(forceRecord = false)
                 val snapshot = telemetryManager.readCurrentSnapshot()
@@ -131,47 +157,77 @@ class BatteryMonitorService : Service() {
     }
 
     private suspend fun processTelemetryTick(forceRecord: Boolean) {
-        val snapshot = telemetryManager.readCurrentSnapshot()
-        val now = snapshot.timestamp
+        tickMutex.withLock {
+            val snapshot = telemetryManager.readCurrentSnapshot()
+            val now = snapshot.timestamp
 
-        updateForegroundNotification(snapshot)
-        handleSessionTransition(snapshot)
-        SystemPowerController.evaluateTelemetry(this, snapshot)
+            ensureSessionInitializedLocked(now)
+            updateForegroundNotification(snapshot)
+            handleSessionTransitionLocked(snapshot)
+            SystemPowerController.evaluateTelemetry(this, snapshot)
 
-        val elapsedSinceLast = now - lastSampleTimestamp
-        val levelChanged = snapshot.level != lastRecordedLevel
-        val minInterval = if (snapshot.isScreenOn || snapshot.isCharging) 5_000L else 300_000L
+            val elapsedSinceLast = now - lastSampleTimestamp
+            val levelChanged = snapshot.level != lastRecordedLevel
+            val minInterval = if (snapshot.isScreenOn || snapshot.isCharging) 5_000L else 300_000L
 
-        if (forceRecord || levelChanged || elapsedSinceLast >= minInterval) {
-            lastSampleTimestamp = now
-            lastRecordedLevel = snapshot.level
+            if (forceRecord || levelChanged || elapsedSinceLast >= minInterval) {
+                lastSampleTimestamp = now
+                lastRecordedLevel = snapshot.level
 
-            synchronized(logBuffer) {
-                logBuffer.add(
-                    BatteryLogEntity(
-                        timestamp = now,
-                        level = snapshot.level,
-                        currentMa = snapshot.currentNowMa,
-                        voltageMv = snapshot.voltageMv,
-                        temperatureC = snapshot.temperatureC,
-                        isCharging = snapshot.isCharging,
-                        isScreenOn = snapshot.isScreenOn
+                synchronized(logBuffer) {
+                    logBuffer.add(
+                        BatteryLogEntity(
+                            timestamp = now,
+                            level = snapshot.level,
+                            currentMa = snapshot.currentNowMa,
+                            voltageMv = snapshot.voltageMv,
+                            temperatureC = snapshot.temperatureC,
+                            isCharging = snapshot.isCharging,
+                            isScreenOn = snapshot.isScreenOn
+                        )
                     )
-                )
-            }
+                }
 
-            if (logBuffer.size >= BUFFER_FLUSH_SIZE) {
-                flushBufferToDatabase()
+                if (logBuffer.size >= BUFFER_FLUSH_SIZE) {
+                    flushBufferToDatabase()
+                }
             }
         }
     }
 
-    private suspend fun handleSessionTransition(snapshot: BatteryTelemetrySnapshot) {
+    private suspend fun ensureSessionInitializedLocked(now: Long) {
+        if (sessionInitialized) return
+
+        // Bersihkan rekod sesi mikro/sampah lama secara automatik
+        dao.deleteStaleMicroSessions(
+            staleBeforeTimestamp = now - STALE_SESSION_CUTOFF_MS,
+            minDurationMs = MICRO_SESSION_MIN_DURATION_MS,
+            minMah = MICRO_SESSION_MIN_MAH,
+            hardMinDurationMs = MICRO_SESSION_HARD_MIN_DURATION_MS
+        )
+
+        val latest = dao.getLatestSession()
+        dao.deleteMicroSessionsExcluding(
+            excludeSessionId = latest?.sessionId ?: -1L,
+            minDurationMs = MICRO_SESSION_MIN_DURATION_MS,
+            minMah = MICRO_SESSION_MIN_MAH,
+            hardMinDurationMs = MICRO_SESSION_HARD_MIN_DURATION_MS
+        )
+
+        activeSession = latest
+        sessionInitialized = true
+    }
+
+    private suspend fun handleSessionTransitionLocked(snapshot: BatteryTelemetrySnapshot) {
         val currentType = if (snapshot.isCharging) "CHARGE" else "DISCHARGE"
         val now = snapshot.timestamp
+        val wasScreenOn = lastTickWasScreenOn
+        lastTickWasScreenOn = snapshot.isScreenOn
+
         val current = activeSession
 
         if (current == null) {
+            clearPendingTransition()
             val newSession = ChargeSessionEntity(
                 sessionType = currentType,
                 startTime = now,
@@ -187,26 +243,16 @@ class BatteryMonitorService : Service() {
             return
         }
 
-        if (current.sessionType != currentType) {
-            flushBufferToDatabase()
-            finalizeCompletedSession(current, snapshot)
+        if (current.sessionType == currentType) {
+            // Status kembali/kekal sama dengan sesi aktif -> batalkan sebarang pending flap
+            clearPendingTransition()
 
-            val nextSession = ChargeSessionEntity(
-                sessionType = currentType,
-                startTime = now,
-                endTime = now,
-                startLevel = snapshot.level,
-                endLevel = snapshot.level,
-                mahTransferred = 0f,
-                maxTemperatureC = snapshot.temperatureC,
-                screenOnDurationMs = 0L
-            )
-            val newId = dao.insertSession(nextSession)
-            activeSession = nextSession.copy(sessionId = newId)
-        } else {
             val deltaTimeMs = (now - current.endTime).coerceAtLeast(0L)
-            val addedSot = if (snapshot.isScreenOn && !snapshot.isCharging) deltaTimeMs else 0L
-            val addedMah = abs(snapshot.currentNowMa) * (deltaTimeMs / 3_600_000f)
+            val safeDeltaForMah = deltaTimeMs.coerceAtMost(MAX_INTEGRATION_DELTA_MS)
+            val addedSot = if (wasScreenOn && !snapshot.isCharging) {
+                deltaTimeMs.coerceAtMost(MAX_SOT_SLICE_MS)
+            } else 0L
+            val addedMah = abs(snapshot.currentNowMa) * (safeDeltaForMah / 3_600_000f)
 
             val updated = current.copy(
                 endTime = now,
@@ -217,7 +263,97 @@ class BatteryMonitorService : Service() {
             )
             activeSession = updated
             dao.updateSession(updated)
+            return
         }
+
+        // Perubahan status (CHARGE <-> DISCHARGE): guna tetingkap debounce 8 saat
+        if (pendingTransitionType != currentType) {
+            pendingTransitionType = currentType
+            pendingTransitionStartSnapshot = snapshot
+            schedulePendingConfirmCheck()
+            return
+        }
+
+        val firstSnapshot = pendingTransitionStartSnapshot ?: snapshot
+        val pendingElapsed = (now - firstSnapshot.timestamp).coerceAtLeast(0L)
+        if (pendingElapsed < TRANSITION_DEBOUNCE_MS) {
+            return
+        }
+
+        // Status kekal melepasi tetingkap debounce -> sahkan peralihan sesi
+        clearPendingTransition()
+        flushBufferToDatabase()
+
+        if (isMicroSession(current)) {
+            dao.deleteSessionById(current.sessionId)
+            val previous = dao.getLatestSession()
+            if (previous != null &&
+                previous.sessionType == currentType &&
+                (now - previous.endTime) in 0L..RESUME_SAME_TYPE_MAX_GAP_MS
+            ) {
+                val resumeDeltaMs = (now - previous.endTime).coerceAtLeast(0L)
+                val addedSot = if (wasScreenOn && !snapshot.isCharging) {
+                    resumeDeltaMs.coerceAtMost(MAX_SOT_SLICE_MS)
+                } else 0L
+                val addedMah = abs(snapshot.currentNowMa) * (resumeDeltaMs / 3_600_000f)
+
+                val resumed = previous.copy(
+                    endTime = now,
+                    endLevel = snapshot.level,
+                    mahTransferred = previous.mahTransferred + addedMah,
+                    maxTemperatureC = maxOf(previous.maxTemperatureC, snapshot.temperatureC),
+                    screenOnDurationMs = previous.screenOnDurationMs + addedSot
+                )
+                activeSession = resumed
+                dao.updateSession(resumed)
+                return
+            }
+        } else {
+            finalizeCompletedSession(current, snapshot)
+        }
+
+        val initialDeltaMs = (now - firstSnapshot.timestamp).coerceAtLeast(0L)
+        val initialSot = if ((wasScreenOn || firstSnapshot.isScreenOn) && !snapshot.isCharging) {
+            initialDeltaMs.coerceAtMost(MAX_SOT_SLICE_MS)
+        } else 0L
+        val initialMah = abs(snapshot.currentNowMa) * (initialDeltaMs / 3_600_000f)
+
+        val nextSession = ChargeSessionEntity(
+            sessionType = currentType,
+            startTime = firstSnapshot.timestamp,
+            endTime = now,
+            startLevel = firstSnapshot.level,
+            endLevel = snapshot.level,
+            mahTransferred = initialMah,
+            maxTemperatureC = maxOf(firstSnapshot.temperatureC, snapshot.temperatureC),
+            screenOnDurationMs = initialSot
+        )
+        val newId = dao.insertSession(nextSession)
+        activeSession = nextSession.copy(sessionId = newId)
+    }
+
+    private fun schedulePendingConfirmCheck() {
+        pendingConfirmJob?.cancel()
+        pendingConfirmJob = serviceScope.launch {
+            delay(TRANSITION_DEBOUNCE_MS + 250L)
+            serviceScope.launch {
+                processTelemetryTick(forceRecord = false)
+            }
+        }
+    }
+
+    private fun clearPendingTransition() {
+        pendingTransitionType = null
+        pendingTransitionStartSnapshot = null
+        pendingConfirmJob?.cancel()
+        pendingConfirmJob = null
+    }
+
+    private fun isMicroSession(session: ChargeSessionEntity): Boolean {
+        val durationMs = (session.endTime - session.startTime).coerceAtLeast(0L)
+        val levelDelta = abs(session.endLevel - session.startLevel)
+        return (durationMs < MICRO_SESSION_MIN_DURATION_MS && levelDelta == 0 && session.mahTransferred < MICRO_SESSION_MIN_MAH) ||
+            (durationMs < MICRO_SESSION_HARD_MIN_DURATION_MS && levelDelta == 0)
     }
 
     private suspend fun finalizeCompletedSession(
