@@ -375,4 +375,58 @@
     <string name="settings_autopower_refresh_mode_auto">Auto</string>
     <string name="settings_autopower_refresh_switched_msg">Kadar segar skrin ditukar kepada %1$s.</string>
     <string name="settings_autopower_refresh_switch_failed">Gagal menukar kadar segar skrin. Semak kebenaran WRITE_SECURE_SETTINGS.</string>
+
+    <!-- Fasa 1 Kemas Kini UI: Tema Gelap Bertona Minimalis Kuasa & Tetapan -->
+    <string name="nav_power">Kuasa</string>
+
+    <string name="power_title">Kawalan Kuasa</string>
+    <string name="power_subtitle">Kadar segar, automasi &amp; amaran cas</string>
+    <string name="power_perm_banner_title">Kebenaran Sistem Diperlukan</string>
+    <string name="power_perm_banner_desc">Benarkan WRITE_SECURE_SETTINGS di Tetapan untuk kawalan penuh.</string>
+    <string name="power_btn_open_settings">Tetapan</string>
+
+    <string name="power_refresh_card_title">Kadar Segar Skrin</string>
+    <string name="power_refresh_card_sub">Tukar pantas sehingga %1$dHz (24/7)</string>
+
+    <string name="power_autosaver_title">Penjimat Automatik</string>
+    <string name="power_autosaver_sub">Aktifkan Penjimat Bateri bila panas atau rendah</string>
+    <string name="power_overheat_compact">Aktif ≥ %1$s°C • Pulih ≤ %2$s°C</string>
+    <string name="power_lowbatt_compact">Aktif ≤ %1$d%% • Pulih ≥ %2$d%% atau cas</string>
+    <string name="power_anim_compact">Turunkan skala animasi semasa aktif</string>
+    <string name="power_refresh_compact_oplus">Turun %1$dHz → 60Hz secara automatik</string>
+    <string name="power_refresh_compact_shizuku">Turun %1$dHz → 60Hz melalui Shizuku</string>
+    <string name="power_thresholds_header">Had &amp; Cooldown (%1$dm)</string>
+
+    <string name="power_charge_alert_title">Amaran Cas Pintar</string>
+    <string name="power_charge_alert_sub">Peringatan cabut cas &amp; suhu tinggi</string>
+    <string name="power_charge_limit_row_title">Amaran Had Cas</string>
+    <string name="power_charge_limit_row_sub">Maklum sekali pada %1$d%%</string>
+    <string name="power_charge_temp_row_sub">Amaran jika suhu sel ≥ %1$s°C</string>
+    <string name="power_charge_temp_threshold_short">Had Suhu</string>
+
+    <string name="power_deepdoze_title">Auto Deep Doze</string>
+    <string name="power_deepdoze_sub">Mod tidur dalam %1$dm selepas skrin padam</string>
+    <string name="power_deepdoze_need_shizuku">Perlu Shizuku aktif di Tetapan</string>
+
+    <string name="power_standby_title">Standby Booster</string>
+    <string name="power_standby_sub">Talaan sistem jimat bateri semasa skrin padam</string>
+    <string name="power_standby_btn_optimize_short">Optimumkan</string>
+    <string name="power_standby_btn_restore_short">Pulih</string>
+
+    <string name="settings_title_minimal">Tetapan</string>
+    <string name="settings_subtitle_minimal">Kebenaran, keutamaan &amp; kemas kini</string>
+    <string name="settings_system_access_title">Sistem &amp; Kebenaran</string>
+    <string name="settings_access_perm_pill">Izin %1$d/%2$d</string>
+    <string name="settings_access_shizuku_ok">Shizuku AKTIF</string>
+    <string name="settings_access_shizuku_perm">Izin Shizuku</string>
+    <string name="settings_access_shizuku_off">Shizuku MATI</string>
+    <string name="settings_access_shizuku_missing">Tiada Shizuku</string>
+    <string name="settings_perm_write_secure_short">Tetapan Sistem Selamat</string>
+    <string name="settings_system_recheck_short">Semak Status</string>
+
+    <string name="settings_preferences_title">Keutamaan</string>
+    <string name="settings_btn_save_short">Simpan</string>
+    <string name="settings_monitor_short_title">Servis Pemantauan</string>
+    <string name="settings_monitor_short_sub">Kekalkan rakaman bateri aktif</string>
+    <string name="settings_monitor_btn_restart_short">Mula Semula</string>
 </resources>

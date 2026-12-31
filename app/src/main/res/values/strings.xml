@@ -375,4 +375,58 @@
     <string name="settings_autopower_refresh_mode_auto">Auto</string>
     <string name="settings_autopower_refresh_switched_msg">Screen refresh rate switched to %1$s.</string>
     <string name="settings_autopower_refresh_switch_failed">Failed to switch screen refresh rate. Check WRITE_SECURE_SETTINGS permission.</string>
+
+    <!-- Phase 1 UI Refresh: Minimalist Dark-Gradient Power & Settings -->
+    <string name="nav_power">Power</string>
+
+    <string name="power_title">Power Control</string>
+    <string name="power_subtitle">Refresh rate, automation &amp; charge alerts</string>
+    <string name="power_perm_banner_title">System Permission Needed</string>
+    <string name="power_perm_banner_desc">Grant WRITE_SECURE_SETTINGS in Settings to unlock controls.</string>
+    <string name="power_btn_open_settings">Settings</string>
+
+    <string name="power_refresh_card_title">Screen Refresh Rate</string>
+    <string name="power_refresh_card_sub">Instant switch up to %1$dHz (24/7)</string>
+
+    <string name="power_autosaver_title">Auto Power Saver</string>
+    <string name="power_autosaver_sub">Toggles Battery Saver on heat or low battery</string>
+    <string name="power_overheat_compact">On ≥ %1$s°C • Off ≤ %2$s°C</string>
+    <string name="power_lowbatt_compact">On ≤ %1$d%% • Off ≥ %2$d%% or charging</string>
+    <string name="power_anim_compact">Drops animation scale while active</string>
+    <string name="power_refresh_compact_oplus">Drops %1$dHz → 60Hz automatically</string>
+    <string name="power_refresh_compact_shizuku">Drops %1$dHz → 60Hz via Shizuku</string>
+    <string name="power_thresholds_header">Thresholds &amp; Cooldown (%1$dm)</string>
+
+    <string name="power_charge_alert_title">Smart Charge Alerts</string>
+    <string name="power_charge_alert_sub">Unplug &amp; overheat reminders while charging</string>
+    <string name="power_charge_limit_row_title">Charge Limit Alert</string>
+    <string name="power_charge_limit_row_sub">Notify once at %1$d%%</string>
+    <string name="power_charge_temp_row_sub">Alert if cell temp ≥ %1$s°C</string>
+    <string name="power_charge_temp_threshold_short">Temp Limit</string>
+
+    <string name="power_deepdoze_title">Auto Deep Doze</string>
+    <string name="power_deepdoze_sub">Deep idle %1$dm after screen off (unplugged)</string>
+    <string name="power_deepdoze_need_shizuku">Requires active Shizuku in Settings</string>
+
+    <string name="power_standby_title">Standby Booster</string>
+    <string name="power_standby_sub">System tweaks to cut screen-off drain</string>
+    <string name="power_standby_btn_optimize_short">Optimize</string>
+    <string name="power_standby_btn_restore_short">Restore</string>
+
+    <string name="settings_title_minimal">Settings</string>
+    <string name="settings_subtitle_minimal">Permissions, preferences &amp; updates</string>
+    <string name="settings_system_access_title">System &amp; Permissions</string>
+    <string name="settings_access_perm_pill">Perms %1$d/%2$d</string>
+    <string name="settings_access_shizuku_ok">Shizuku ON</string>
+    <string name="settings_access_shizuku_perm">Shizuku Perm</string>
+    <string name="settings_access_shizuku_off">Shizuku OFF</string>
+    <string name="settings_access_shizuku_missing">No Shizuku</string>
+    <string name="settings_perm_write_secure_short">Write Secure Settings</string>
+    <string name="settings_system_recheck_short">Recheck Status</string>
+
+    <string name="settings_preferences_title">Preferences</string>
+    <string name="settings_btn_save_short">Save</string>
+    <string name="settings_monitor_short_title">Monitoring Service</string>
+    <string name="settings_monitor_short_sub">Keep live battery logging active</string>
+    <string name="settings_monitor_btn_restart_short">Restart</string>
 </resources>

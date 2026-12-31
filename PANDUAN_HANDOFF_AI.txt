@@ -67,7 +67,8 @@ PANDUAN HANDOFF AI - PROJEK VOLTPULSE
 │           │                   │   ├── HealthMetricGrid.kt
 │           │                   │   ├── RealtimePowerCard.kt
 │           │                   │   ├── TelemetryChartCanvas.kt
-│           │                   │   └── UpdateDialog.kt
+│           │                   │   ├── UpdateDialog.kt
+│           │                   │   └── VoltPulseUiKit.kt
 │           │                   ├── navigation
 │           │                   │   └── VoltPulseNavGraph.kt
 │           │                   ├── screens
@@ -80,6 +81,8 @@ PANDUAN HANDOFF AI - PROJEK VOLTPULSE
 │           │                   │   ├── history
 │           │                   │   │   ├── HistoryScreen.kt
 │           │                   │   │   └── HistoryViewModel.kt
+│           │                   │   ├── power
+│           │                   │   │   └── PowerScreen.kt
 │           │                   │   └── settings
 │           │                   │       ├── SettingsScreen.kt
 │           │                   │       └── SettingsViewModel.kt
@@ -107,7 +110,7 @@ PANDUAN HANDOFF AI - PROJEK VOLTPULSE
 ├── settings.gradle.kts
 └── version.json
 
-39 directories, 51 files
+40 directories, 53 files
 ====================================================================
 [TAMAT STRUKTUR FAIL PROJEK]
 ====================================================================
@@ -148,8 +151,19 @@ REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
   - SystemPowerController.kt: Menambah pengesanan dan kawalan terus kunci `Settings.Secure` (`oplus_customize_screen_refresh_rate`: `0` = Auto, `1` = Tinggi 90Hz/maks, `2` = Standard 60Hz) menggunakan `WRITE_SECURE_SETTINGS` supaya penurunan ke 60Hz & pemulihan tepat ke mod asal berjalan 24/7 walaupun Shizuku berhenti atau selepas restart (menghormati pilihan manual 60Hz pengguna), penyelarasan `peak_refresh_rate` apabila Shizuku aktif, penambahbaikan pengesanan kadar maks skrin walaupun telefon sedang dalam mod 60Hz, serta suis manual pantas `setOplusRefreshModeManually()`.
   - SettingsViewModel.kt, SettingsScreen.kt, values/strings.xml & values-ms/strings.xml: Menambah keterangan khas Realme UI / ColorOS (`WRITE_SECURE_SETTINGS`), butang suis pantas **Auto / 60Hz / 90Hz** terus pada kad Penjimatan Kuasa Automatik, serta 5 kekunci dwibahasa baharu (jumlah 326 kekunci sepadan EN/BM).
 
+- Kemas Kini Susun Atur UI Fasa 1 (Tema Gelap Bertona Minimalis — 5 Tab + Power & Settings):
+  - Menambah komponen bersama `ui/components/VoltPulseUiKit.kt` (TonalDarkCard bergradasi gelap AMOLED + sempadan bertona, StatusPillBadge dengan titik denyut langsung, SegmentedPillRow bertona, GradientActionButton, MinimalSwitchRow, CompactStepperRow, dan CollapsibleHeaderChevron).
+  - Mengemas kini `ui/navigation/VoltPulseNavGraph.kt` kepada 5 tab (`Dashboard | History | Apps | Power | Settings`) dengan perkongsian satu `SettingsViewModel` dan pintasan banner izin terus ke Tetapan.
+  - Membina `ui/screens/power/PowerScreen.kt`: susun atur minimalis bertona gelap bagi Kawalan Kadar Segar Skrin (`Auto / 60Hz / 90Hz` di bahagian teratas), Penjimatan Kuasa Automatik dengan `AnimatedVisibility` (auto-lipat bila dimatikan), Amaran Cas Pintar, Auto Deep Doze, dan Standby Booster (senarai auto-lipat bila 5/5 OPTIMUM + butang pendek `Optimumkan` / `Pulih` tanpa teks terpotong).
+  - Mempermudah `ui/screens/settings/SettingsScreen.kt` kepada 3 kad padat: Sistem & Kebenaran (gabungan Kebenaran + Shizuku auto-lipat apabila lengkap), Keutamaan (Bahasa, Kapasiti Kilang sebaris, dan Servis Pemantauan), serta Versi & Kemas Kini.
+  - Melengkapkan 37 kekunci teks dwibahasa baharu (jumlah 370 kekunci sepadan EN/BM) dalam `res/values/strings.xml` dan `res/values-ms/strings.xml`.
+
 ### 2. SEDANG DILAKSANAKAN
-- Kemas kini sokongan asli 90Hz Realme UI / ColorOS melalui `WRITE_SECURE_SETTINGS` sedia untuk diekstrak dan dipush ke branch main bagi mencetuskan binaan APK automatik di GitHub Actions.
+- Kemas kini Susun Atur UI Fasa 1 (Tema Gelap Bertona Minimalis — 5 Tab `Power` & `Settings`) telah dijana dalam fail ZIP dan sedia untuk diekstrak serta dipush ke branch main bagi mencetuskan binaan APK automatik di GitHub Actions.
 
 ### 3. DALAM PERANCANGAN
-- Menunggu pengesahan binaan automatik GitHub Actions, pemasangan APK, dan ujian suis pantas Auto / 60Hz / 90Hz serta automasi penuh pada peranti (dan pilihan Fasa 4 seperti statistik Deep Sleep % / Top Wakelocks, widget skrin utama, atau eksport CSV jika pengguna mahu).
+- Fasa 2 Kemas Kini Susun Atur UI (selepas Fasa 1 lulus binaan & disahkan pengguna):
+  - Dashboard: padatkan baris `Tech: Li-ion • Status: Good`, selaraskan kedudukan `Remaining mAh` bersama `Battery Health`, dan terapkan gaya kad gelap bertona yang sekata.
+  - History: tambah cip penapis (`Semua / Cas / Nyahcas`) serta tajuk pemisah tarikh.
+  - Apps: papar nama label aplikasi sebenar ganti nama pakej mentah + cip tapis/susun (`Semua / Latar Belakang / Disekat`).
+- Pilihan Fasa 4 akan datang: statistik Deep Sleep % / Top Wakelocks, widget skrin utama, atau eksport CSV mengikut keperluan pengguna.
