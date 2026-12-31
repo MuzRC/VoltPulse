@@ -169,9 +169,15 @@ REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
   - Mengemas kini `AppUsageScreen.kt` kepada tema gelap bertona minimalis menggunakan `TonalDarkCard`, `StatusPillBadge`, `SegmentedPillRow` (**Semua | Skrin | Latar Belakang**), bar nisbah visual skrin/latar belakang pada setiap kad aplikasi, serta susun atur butang kawalan Shizuku 2-lajur yang padat dan mudah ditekan dalam helaian butiran (bottom sheet).
   - Melengkapkan 14 kekunci dwibahasa baharu (jumlah 398 kekunci 100% sepadan EN/BM) dalam `res/values/strings.xml` dan `res/values-ms/strings.xml`.
 
+- Kemas Kini Fasa 3 (Status Langsung Servis Pemantauan, Sejarah Kalendar Simpanan Kekal & Ikon `?` Penjelasan Terapung):
+  - `BatteryMonitorService.kt`, `SettingsViewModel.kt`, `SettingsScreen.kt`: Menambah `MonitorServiceStatus` (`StateFlow` langsung `isRunning` + `lastTickTimestamp`) dan memaparkan lencana hidup **`AKTIF • HH:mm`** (hijau + titik denyut) atau **`BERHENTI`** (merah) serta butang `Mula` / `Mula Semula` terus pada baris Servis Pemantauan.
+  - `BatteryDao.kt`, `BatteryRepository.kt`, `HistoryViewModel.kt`, `HistoryScreen.kt`: Menukar sejarah sesi kepada simpanan kekal tanpa had 50 rekod (`observeAllSessions()`), fokus paparan utama pada 1 tarikh (lalai: **Hari Ini**), menambah **Kad Ringkasan & Purata Harian** (Jumlah Cas/Nyahcas mAh, Jumlah SOT, Purata & Suhu Puncak), **Ikon Kalendar** (*bottom sheet* bulanan gelap bertona dengan titik cyan pada hari berekod & hari kosong dimalapkan, pintasan `Hari Ini`), serta butang **Padam Tarikh** dengan dialog pengesahan.
+  - `VoltPulseUiKit.kt`, `DashboardScreen.kt`, `HealthMetricGrid.kt`, `PowerScreen.kt`, `HistoryScreen.kt`: Menambah komponen `InfoHelpIconButton` (ikon `?` bulat halus dengan kad penjelasan terapung tema gelap bertona) pada **SOT** (Dashboard & History), **Rintangan Dalaman (mΩ)**, dan **Auto Deep Doze**.
+  - Melengkapkan 34 kekunci dwibahasa baharu (jumlah 432 kekunci 100% sepadan EN/BM) dalam `res/values/strings.xml` dan `res/values-ms/strings.xml`.
+
 ### 2. SEDANG DILAKSANAKAN
-- Kemas kini penuh Susun Atur UI Tema Gelap Bertona Minimalis (Fasa 1 + Fasa 2A + Fasa 2B) telah siap dijana dan sedia untuk diekstrak, dipush ke branch main, serta diuji selepas binaan APK automatik di GitHub Actions selesai.
+- Kemas kini Fasa 3 (Status Langsung Servis Pemantauan, Sejarah Kalendar Simpanan Kekal + Ringkasan Harian + Padam Pilihan, dan Ikon `?` Penjelasan Terapung) telah siap dijana dalam fail ZIP dan sedia untuk diekstrak serta dipush ke branch main.
 
 ### 3. DALAM PERANCANGAN
-- Menunggu pengesahan binaan automatik GitHub Actions, pemasangan APK, dan semakan visual penuh bagi semua 5 tab (`Dashboard | History | Apps | Power | Settings`) pada peranti.
+- Menunggu pengesahan binaan automatik GitHub Actions, pemasangan APK, dan ujian penuh status langsung servis, tapis kalendar sejarah, padam tarikh pilihan, serta ikon `?` terapung pada peranti.
 - Pilihan Fasa 4 akan datang (jika pengguna mahu): statistik Deep Sleep % / Top Wakelocks, widget skrin utama, atau eksport CSV.

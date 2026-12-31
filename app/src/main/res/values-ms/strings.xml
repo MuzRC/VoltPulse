@@ -462,4 +462,43 @@
     <string name="apps_btn_unrestrict_short">Pulih</string>
     <string name="apps_btn_forcestop_short">Henti Paksa</string>
     <string name="apps_btn_appinfo_short">Info App</string>
+
+    <!-- Fasa 3: Status Langsung Servis, Sejarah Kalendar Kekal & Petua Terapung -->
+    <string name="settings_monitor_badge_running">AKTIF</string>
+    <string name="settings_monitor_badge_running_time">AKTIF • %1$s</string>
+    <string name="settings_monitor_badge_stopped">BERHENTI</string>
+    <string name="settings_monitor_btn_start_short">Mula</string>
+
+    <string name="history_today_label_fmt">Hari Ini • %1$s</string>
+    <string name="history_btn_today">Hari Ini</string>
+    <string name="history_calendar_cd">Buka Kalendar Sejarah</string>
+    <string name="history_calendar_title">Kalendar Sejarah</string>
+    <string name="history_calendar_recorded_days">%1$d hari berekod (simpanan kekal)</string>
+    <string name="history_empty_day">Tiada sesi lengkap direkodkan pada %1$s.</string>
+    <string name="history_open_calendar_btn">Semak Tarikh Lepas</string>
+    <string name="history_daily_summary_title">RINGKASAN &amp; PURATA HARIAN</string>
+    <string name="history_daily_counts_pill">%1$dC • %2$dN</string>
+    <string name="history_summary_charge">CAS</string>
+    <string name="history_summary_discharge">GUNA</string>
+    <string name="history_summary_sot">JUMLAH SOT</string>
+    <string name="history_summary_temp_avg_max">Purata Puncak: %1$s°C • Maks: %2$s°C</string>
+    <string name="history_btn_delete_day">Padam Tarikh</string>
+    <string name="history_delete_dialog_title">Padam Log Tarikh Ini?</string>
+    <string name="history_delete_dialog_body">Padam secara kekal %2$d rekod sesi pada %1$s? Tindakan ini tidak boleh dikembalikan.</string>
+    <string name="history_delete_confirm_btn">Padam</string>
+
+    <string name="cal_mon">Isn</string>
+    <string name="cal_tue">Sel</string>
+    <string name="cal_wed">Rab</string>
+    <string name="cal_thu">Kha</string>
+    <string name="cal_fri">Jum</string>
+    <string name="cal_sat">Sab</string>
+    <string name="cal_sun">Ahd</string>
+
+    <string name="info_sot_title">Apa itu SOT (Masa Skrin Aktif)?</string>
+    <string name="info_sot_desc">SOT (Screen-On Time) mengukur tempoh sebenar skrin telefon menyala dan digunakan dalam satu kitaran bateri, tidak termasuk masa skrin padam (standby). Lagi lama SOT untuk penurunan bateri yang sama, lagi jimat bateri anda.</string>
+    <string name="info_ir_title">Rintangan Dalaman (mΩ)</string>
+    <string name="info_ir_desc">Mengukur rintangan dalaman sel bateri (miliohm). Lagi rendah lagi sihat: ≤ 60 mΩ ialah Optimum, 61–100 mΩ ialah Normal, dan &gt; 100 mΩ menandakan sel bateri mula menua atau voltan cepat jatuh semasa beban tinggi.</string>
+    <string name="info_deepdoze_title">Auto Deep Doze</string>
+    <string name="info_deepdoze_desc">Menggunakan Shizuku untuk memasukkan Android terus ke mod tidur dalam (Deep Idle) beberapa minit selepas skrin padam tanpa pengecas, bagi menyekat kebocoran bateri latar belakang. Keluar automatik sebaik skrin menyala atau dicas.</string>
 </resources>

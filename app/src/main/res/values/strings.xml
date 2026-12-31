@@ -462,4 +462,43 @@
     <string name="apps_btn_unrestrict_short">Restore</string>
     <string name="apps_btn_forcestop_short">Force Stop</string>
     <string name="apps_btn_appinfo_short">App Info</string>
+
+    <!-- Phase 3: Live Monitoring Service Status, Permanent Calendar History & Floating Info Tips -->
+    <string name="settings_monitor_badge_running">RUNNING</string>
+    <string name="settings_monitor_badge_running_time">RUNNING • %1$s</string>
+    <string name="settings_monitor_badge_stopped">STOPPED</string>
+    <string name="settings_monitor_btn_start_short">Start</string>
+
+    <string name="history_today_label_fmt">Today • %1$s</string>
+    <string name="history_btn_today">Today</string>
+    <string name="history_calendar_cd">Open History Calendar</string>
+    <string name="history_calendar_title">History Calendar</string>
+    <string name="history_calendar_recorded_days">%1$d recorded days (stored permanently)</string>
+    <string name="history_empty_day">No completed sessions recorded on %1$s.</string>
+    <string name="history_open_calendar_btn">Browse Past Dates</string>
+    <string name="history_daily_summary_title">DAILY SUMMARY &amp; AVERAGE</string>
+    <string name="history_daily_counts_pill">%1$dC • %2$dD</string>
+    <string name="history_summary_charge">CHARGED</string>
+    <string name="history_summary_discharge">USED</string>
+    <string name="history_summary_sot">TOTAL SOT</string>
+    <string name="history_summary_temp_avg_max">Avg Peak: %1$s°C • Max: %2$s°C</string>
+    <string name="history_btn_delete_day">Delete Date</string>
+    <string name="history_delete_dialog_title">Delete Date Logs?</string>
+    <string name="history_delete_dialog_body">Permanently delete %2$d recorded session(s) on %1$s? This cannot be undone.</string>
+    <string name="history_delete_confirm_btn">Delete</string>
+
+    <string name="cal_mon">Mon</string>
+    <string name="cal_tue">Tue</string>
+    <string name="cal_wed">Wed</string>
+    <string name="cal_thu">Thu</string>
+    <string name="cal_fri">Fri</string>
+    <string name="cal_sat">Sat</string>
+    <string name="cal_sun">Sun</string>
+
+    <string name="info_sot_title">What is SOT (Screen-On Time)?</string>
+    <string name="info_sot_desc">SOT measures how long your screen stays actively turned on during a battery discharge cycle, excluding screen-off standby time. Higher SOT for the same battery drop means better efficiency.</string>
+    <string name="info_ir_title">Internal Resistance (mΩ)</string>
+    <string name="info_ir_desc">Measures internal opposition inside the battery cell (milliohms). Lower is healthier: ≤ 60 mΩ is Optimal, 61–100 mΩ is Normal, and &gt; 100 mΩ indicates cell aging or higher voltage sag under load.</string>
+    <string name="info_deepdoze_title">Auto Deep Doze</string>
+    <string name="info_deepdoze_desc">Uses Shizuku to put Android straight into Deep Idle minutes after screen-off (unplugged), halting background sync and wakeups to slash overnight drain. Automatically exits the instant you wake the screen or plug in a charger.</string>
 </resources>

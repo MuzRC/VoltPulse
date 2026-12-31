@@ -52,6 +52,7 @@ import com.muzrc.voltpulse.core.shizuku.ShizukuStatus
 import com.muzrc.voltpulse.ui.components.CollapsibleHeaderChevron
 import com.muzrc.voltpulse.ui.components.CompactStepperRow
 import com.muzrc.voltpulse.ui.components.GradientActionButton
+import com.muzrc.voltpulse.ui.components.InfoHelpIconButton
 import com.muzrc.voltpulse.ui.components.MinimalSwitchRow
 import com.muzrc.voltpulse.ui.components.SegmentedPillRow
 import com.muzrc.voltpulse.ui.components.StatusPillBadge
@@ -725,6 +726,10 @@ private fun MinimalDeepDozeCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
+                    )
+                    InfoHelpIconButton(
+                        title = stringResource(R.string.info_deepdoze_title),
+                        description = stringResource(R.string.info_deepdoze_desc)
                     )
                     StatusPillBadge(
                         text = badgeText,

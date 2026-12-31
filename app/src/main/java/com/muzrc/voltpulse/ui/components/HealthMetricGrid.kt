@@ -89,7 +89,9 @@ fun HealthMetricGrid(
                 subtitle = resistanceQualityText,
                 subtitleColor = resistanceQualityColor,
                 extraSub = stringResource(R.string.metric_ir_cell_label),
-                accentColor = ElectricCyan
+                accentColor = ElectricCyan,
+                helpTitle = stringResource(R.string.info_ir_title),
+                helpDesc = stringResource(R.string.info_ir_desc)
             )
         }
 
@@ -158,7 +160,9 @@ private fun MetricTonalBox(
     accentColor: Color,
     modifier: Modifier = Modifier,
     subtitleColor: Color = TextSecondary,
-    extraSub: String? = null
+    extraSub: String? = null,
+    helpTitle: String? = null,
+    helpDesc: String? = null
 ) {
     TonalDarkCard(
         modifier = modifier,
@@ -166,13 +170,27 @@ private fun MetricTonalBox(
         highlighted = false,
         contentPadding = PaddingValues(13.dp)
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelSmall,
-            color = TextSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelSmall,
+                color = TextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            if (helpTitle != null && helpDesc != null) {
+                InfoHelpIconButton(
+                    title = helpTitle,
+                    description = helpDesc,
+                    accentColor = accentColor
+                )
+            }
+        }
         Spacer(modifier = Modifier.height(5.dp))
         Text(
             text = primaryValue,

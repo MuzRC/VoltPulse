@@ -54,6 +54,18 @@ class BatteryRepository(private val context: Context) {
         return dao.getRecentSessions(50)
     }
 
+    fun observeAllSessions(): Flow<List<ChargeSessionEntity>> {
+        return dao.observeAllSessions()
+    }
+
+    suspend fun deleteSessionsForDayRange(dayStartMs: Long, dayEndMs: Long): Int {
+        return dao.deleteSessionsForDayRange(dayStartMs, dayEndMs)
+    }
+
+    suspend fun deleteSessionsBefore(beforeTimestamp: Long): Int {
+        return dao.deleteSessionsBefore(beforeTimestamp)
+    }
+
     fun observeLatestSession(): Flow<ChargeSessionEntity?> {
         return dao.observeLatestSession()
     }

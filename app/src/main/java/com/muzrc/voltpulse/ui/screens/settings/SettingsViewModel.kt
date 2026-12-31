@@ -23,6 +23,8 @@ import com.muzrc.voltpulse.core.updater.ApkDownloadState
 import com.muzrc.voltpulse.core.updater.AppUpdateInfo
 import com.muzrc.voltpulse.core.updater.GitHubUpdateManager
 import com.muzrc.voltpulse.core.usage.AppUsageTracker
+import com.muzrc.voltpulse.service.BatteryMonitorService
+import com.muzrc.voltpulse.service.MonitorServiceStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -111,6 +113,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val isCheckingUpdate: StateFlow<Boolean> = _isCheckingUpdate.asStateFlow()
 
     val downloadState: StateFlow<ApkDownloadState> = GitHubUpdateManager.downloadState
+    val monitorServiceStatus: StateFlow<MonitorServiceStatus> = BatteryMonitorService.serviceStatus
 
     init {
         refreshShizukuStatus()

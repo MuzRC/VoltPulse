@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.Calendar
 
 class HistoryViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -22,10 +23,28 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
     }
 
     val sessions: StateFlow<List<ChargeSessionEntity>> = repository
-        .observeRecentSessions()
+        .observeAllSessions()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000L),
             initialValue = emptyList()
         )
+
+    fun deleteSessionsForDay(year: Int, monthZeroBased: Int, dayOfMonth: Int) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val startCal = Calendar.getInstance().apply {
+                set(Calendar.YEAR, year)
+                set(Calendar.MONTH, monthZeroBased)
+                set(Calendar.DAY_OF_MONTH, dayOfMonth)
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val startMs = startCal.timeInMillis
+            startCal.add(Calendar.DAY_OF_MONTH, 1)
+            val endMs = startCal.timeInMillis
+            repository.deleteSessionsForDayRange(startMs, endMs)
+        }
+    }
 }

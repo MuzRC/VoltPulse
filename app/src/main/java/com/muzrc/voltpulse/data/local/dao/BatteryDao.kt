@@ -43,6 +43,15 @@ interface BatteryDao {
     @Query("SELECT * FROM charge_sessions ORDER BY start_time DESC LIMIT :limit")
     fun getRecentSessions(limit: Int = 50): Flow<List<ChargeSessionEntity>>
 
+    @Query("SELECT * FROM charge_sessions ORDER BY start_time DESC")
+    fun observeAllSessions(): Flow<List<ChargeSessionEntity>>
+
+    @Query("DELETE FROM charge_sessions WHERE end_time >= :dayStartMs AND end_time < :dayEndMs")
+    suspend fun deleteSessionsForDayRange(dayStartMs: Long, dayEndMs: Long): Int
+
+    @Query("DELETE FROM charge_sessions WHERE end_time < :beforeTimestamp")
+    suspend fun deleteSessionsBefore(beforeTimestamp: Long): Int
+
     @Query("SELECT * FROM charge_sessions ORDER BY start_time DESC LIMIT 1")
     suspend fun getLatestSession(): ChargeSessionEntity?
 

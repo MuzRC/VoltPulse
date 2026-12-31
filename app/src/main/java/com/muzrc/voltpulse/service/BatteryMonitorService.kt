@@ -33,12 +33,20 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.Locale
 import kotlin.math.abs
+
+data class MonitorServiceStatus(
+    val isRunning: Boolean = false,
+    val lastTickTimestamp: Long = 0L
+)
 
 class BatteryMonitorService : Service() {
 
@@ -60,6 +68,9 @@ class BatteryMonitorService : Service() {
         private const val STALE_SESSION_CUTOFF_MS = 120_000L
         private const val MAX_INTEGRATION_DELTA_MS = 10 * 60_000L
         private const val MAX_SOT_SLICE_MS = 120_000L
+
+        private val _serviceStatus = MutableStateFlow(MonitorServiceStatus())
+        val serviceStatus: StateFlow<MonitorServiceStatus> = _serviceStatus.asStateFlow()
     }
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -153,6 +164,10 @@ class BatteryMonitorService : Service() {
         }
         registerReceiver(systemEventReceiver, filter)
 
+        _serviceStatus.value = MonitorServiceStatus(
+            isRunning = true,
+            lastTickTimestamp = System.currentTimeMillis()
+        )
         startAdaptiveSamplingLoop()
     }
 
@@ -161,12 +176,17 @@ class BatteryMonitorService : Service() {
         if (::telemetryManager.isInitialized) {
             updateForegroundNotification(telemetryManager.readCurrentSnapshot())
         }
+        _serviceStatus.value = MonitorServiceStatus(
+            isRunning = true,
+            lastTickTimestamp = System.currentTimeMillis()
+        )
         return START_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        _serviceStatus.value = _serviceStatus.value.copy(isRunning = false)
         try {
             unregisterReceiver(systemEventReceiver)
         } catch (_: IllegalArgumentException) {
@@ -220,6 +240,10 @@ class BatteryMonitorService : Service() {
         tickMutex.withLock {
             val snapshot = telemetryManager.readCurrentSnapshot()
             val now = snapshot.timestamp
+            _serviceStatus.value = MonitorServiceStatus(
+                isRunning = true,
+                lastTickTimestamp = now
+            )
 
             if (snapshot.isScreenOn) {
                 screenOffSinceTimestamp = 0L

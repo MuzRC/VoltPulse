@@ -84,6 +84,9 @@ import com.muzrc.voltpulse.ui.theme.OverheatRed
 import com.muzrc.voltpulse.ui.theme.TextPrimary
 import com.muzrc.voltpulse.ui.theme.TextSecondary
 import java.io.File
+import com.muzrc.voltpulse.service.MonitorServiceStatus
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 @Composable
@@ -105,6 +108,7 @@ fun SettingsScreen(
     val isChecking by viewModel.isCheckingUpdate.collectAsState()
     val isInstallingViaShizuku by viewModel.isInstallingViaShizuku.collectAsState()
     val downloadState by viewModel.downloadState.collectAsState()
+    val monitorServiceStatus by viewModel.monitorServiceStatus.collectAsState()
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -204,6 +208,7 @@ fun SettingsScreen(
             PreferencesCard(
                 selectedLanguage = selectedLanguage,
                 designCapacity = designCapacity,
+                monitorServiceStatus = monitorServiceStatus,
                 onSelectLanguage = { option ->
                     if (viewModel.updateLanguage(option)) {
                         (context.applicationContext as? VoltPulseApp)?.startMonitorServiceSafely()
@@ -453,6 +458,7 @@ private fun SystemAccessCard(
 private fun PreferencesCard(
     selectedLanguage: AppLanguage,
     designCapacity: String,
+    monitorServiceStatus: MonitorServiceStatus,
     onSelectLanguage: (AppLanguage) -> Unit,
     onDesignCapacityChange: (String) -> Unit,
     onSaveDesignCapacity: () -> Unit,
@@ -534,6 +540,23 @@ private fun PreferencesCard(
         HorizontalDivider(color = DarkOutline.copy(alpha = 0.6f))
         Spacer(modifier = Modifier.height(10.dp))
 
+        val currentLocale = Locale.getDefault()
+        val timeFmt = remember(currentLocale) { SimpleDateFormat("HH:mm", currentLocale) }
+        val isMonitorRunning = monitorServiceStatus.isRunning
+        val monitorBadgeText = if (isMonitorRunning) {
+            if (monitorServiceStatus.lastTickTimestamp > 0L) {
+                stringResource(
+                    R.string.settings_monitor_badge_running_time,
+                    timeFmt.format(Date(monitorServiceStatus.lastTickTimestamp))
+                )
+            } else {
+                stringResource(R.string.settings_monitor_badge_running)
+            }
+        } else {
+            stringResource(R.string.settings_monitor_badge_stopped)
+        }
+        val monitorBadgeColor = if (isMonitorRunning) ChargeGreen else OverheatRed
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -546,22 +569,30 @@ private fun PreferencesCard(
                     color = TextPrimary,
                     fontWeight = FontWeight.Medium
                 )
-                Text(
-                    text = stringResource(R.string.settings_monitor_short_sub),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextSecondary
+                Spacer(modifier = Modifier.height(4.dp))
+                StatusPillBadge(
+                    text = monitorBadgeText,
+                    color = monitorBadgeColor,
+                    pulsing = isMonitorRunning
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
             OutlinedButton(
                 onClick = onRestartMonitorService,
-                border = BorderStroke(1.dp, ChargeGreen.copy(alpha = 0.7f)),
+                border = BorderStroke(
+                    1.dp,
+                    (if (isMonitorRunning) ChargeGreen else DischargeAmber).copy(alpha = 0.75f)
+                ),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.settings_monitor_btn_restart_short),
+                    text = if (isMonitorRunning) {
+                        stringResource(R.string.settings_monitor_btn_restart_short)
+                    } else {
+                        stringResource(R.string.settings_monitor_btn_start_short)
+                    },
                     style = MaterialTheme.typography.labelMedium,
-                    color = ChargeGreen,
+                    color = if (isMonitorRunning) ChargeGreen else DischargeAmber,
                     fontWeight = FontWeight.SemiBold
                 )
             }

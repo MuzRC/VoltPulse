@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.muzrc.voltpulse.R
 import com.muzrc.voltpulse.ui.components.HealthMetricGrid
+import com.muzrc.voltpulse.ui.components.InfoHelpIconButton
 import com.muzrc.voltpulse.ui.components.RealtimePowerCard
 import com.muzrc.voltpulse.ui.components.StatusPillBadge
 import com.muzrc.voltpulse.ui.components.TelemetryChartCanvas
@@ -159,7 +161,8 @@ private fun TimeSinceUnpluggedCard(status: UnpluggedStatus) {
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = if (status.unpluggedAtTimestamp != null) {
@@ -174,11 +177,18 @@ private fun TimeSinceUnpluggedCard(status: UnpluggedStatus) {
                     color = TextSecondary
                 )
                 if (status.unpluggedAtTimestamp != null) {
-                    Text(
-                        text = stringResource(R.string.unplugged_sot_value, sotText),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = TextSecondary
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.unplugged_sot_value, sotText),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextSecondary
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        InfoHelpIconButton(
+                            title = stringResource(R.string.info_sot_title),
+                            description = stringResource(R.string.info_sot_desc)
+                        )
+                    }
                 }
             }
         } else {
@@ -210,7 +220,8 @@ private fun TimeSinceUnpluggedCard(status: UnpluggedStatus) {
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = if (status.lastDischargeStartLevel != null && status.lastDischargeEndLevel != null) {
@@ -226,11 +237,18 @@ private fun TimeSinceUnpluggedCard(status: UnpluggedStatus) {
                     color = TextSecondary
                 )
                 if (lastDurationText != null) {
-                    Text(
-                        text = stringResource(R.string.unplugged_sot_value, lastSotText),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = TextSecondary
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.unplugged_sot_value, lastSotText),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextSecondary
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        InfoHelpIconButton(
+                            title = stringResource(R.string.info_sot_title),
+                            description = stringResource(R.string.info_sot_desc)
+                        )
+                    }
                 }
             }
         }
