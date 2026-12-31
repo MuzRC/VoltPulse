@@ -3,27 +3,30 @@ package com.muzrc.voltpulse.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.muzrc.voltpulse.R
 import com.muzrc.voltpulse.core.sensor.BatteryEstimates
 import com.muzrc.voltpulse.core.sensor.BatteryTelemetrySnapshot
 import com.muzrc.voltpulse.ui.theme.ChargeGreen
 import com.muzrc.voltpulse.ui.theme.DarkOutline
-import com.muzrc.voltpulse.ui.theme.DarkSurface
+import com.muzrc.voltpulse.ui.theme.DarkSurfaceVariant
 import com.muzrc.voltpulse.ui.theme.DischargeAmber
 import com.muzrc.voltpulse.ui.theme.ElectricCyan
 import com.muzrc.voltpulse.ui.theme.OverheatRed
@@ -42,6 +45,14 @@ fun HealthMetricGrid(
         else -> OverheatRed
     }
 
+    val resistanceVal = estimates.internalResistanceMohm
+    val (resistanceQualityText, resistanceQualityColor) = when {
+        resistanceVal == null -> stringResource(R.string.metric_ir_measuring) to TextSecondary
+        resistanceVal <= 60f -> stringResource(R.string.metric_ir_optimal) to ChargeGreen
+        resistanceVal <= 100f -> stringResource(R.string.metric_ir_normal) to ElectricCyan
+        else -> stringResource(R.string.metric_ir_aging) to DischargeAmber
+    }
+
     val remainingMahFormatted = String.format(Locale.US, "%.0f", estimates.remainingCapacityMah)
     val sotFormatted = formatHoursToHmRes(estimates.remainingSotHours)
     val combinedFormatted = formatHoursToHmRes(estimates.remainingCombinedHours)
@@ -56,7 +67,7 @@ fun HealthMetricGrid(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            MetricBox(
+            MetricTonalBox(
                 modifier = Modifier.weight(1f),
                 title = stringResource(R.string.metric_battery_health),
                 primaryValue = String.format(Locale.US, "%.1f%%", estimates.healthPercentage),
@@ -66,15 +77,18 @@ fun HealthMetricGrid(
                     estimates.actualCapacityMah,
                     estimates.designCapacityMah
                 ),
+                extraSub = stringResource(R.string.metric_remaining_mah, remainingMahFormatted),
                 accentColor = healthColor
             )
-            MetricBox(
+            MetricTonalBox(
                 modifier = Modifier.weight(1f),
                 title = stringResource(R.string.metric_internal_resistance),
-                primaryValue = estimates.internalResistanceMohm?.let {
+                primaryValue = resistanceVal?.let {
                     String.format(Locale.US, "%.0f mΩ", it)
                 } ?: stringResource(R.string.metric_waiting_load),
-                subtitle = stringResource(R.string.metric_remaining_mah, remainingMahFormatted),
+                subtitle = resistanceQualityText,
+                subtitleColor = resistanceQualityColor,
+                extraSub = stringResource(R.string.metric_ir_cell_label),
                 accentColor = ElectricCyan
             )
         }
@@ -83,14 +97,14 @@ fun HealthMetricGrid(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            MetricBox(
+            MetricTonalBox(
                 modifier = Modifier.weight(1f),
                 title = stringResource(R.string.metric_est_sot),
                 primaryValue = sotFormatted,
                 subtitle = stringResource(R.string.metric_est_sot_sub),
                 accentColor = DischargeAmber
             )
-            MetricBox(
+            MetricTonalBox(
                 modifier = Modifier.weight(1f),
                 title = stringResource(R.string.metric_est_combined),
                 primaryValue = combinedFormatted,
@@ -99,17 +113,19 @@ fun HealthMetricGrid(
             )
         }
 
-        Card(
+        // Compact minimal status strip so 24H chart sits higher on screen
+        Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = DarkSurface),
-            border = BorderStroke(1.dp, DarkOutline)
+            shape = RoundedCornerShape(12.dp),
+            color = DarkSurfaceVariant.copy(alpha = 0.7f),
+            border = BorderStroke(1.dp, DarkOutline.copy(alpha = 0.7f))
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = stringResource(
@@ -117,13 +133,15 @@ fun HealthMetricGrid(
                         snapshot.technology,
                         snapshot.healthStatus
                     ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
+                    style = MaterialTheme.typography.labelMedium,
+                    color = TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
                 if (displayCycleCount != null && displayCycleCount >= 0) {
-                    Text(
+                    StatusPillBadge(
                         text = stringResource(R.string.metric_cycles, displayCycleCount),
-                        style = MaterialTheme.typography.bodyMedium,
                         color = ElectricCyan
                     )
                 }
@@ -133,36 +151,53 @@ fun HealthMetricGrid(
 }
 
 @Composable
-private fun MetricBox(
+private fun MetricTonalBox(
     title: String,
     primaryValue: String,
     subtitle: String,
     accentColor: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    subtitleColor: Color = TextSecondary,
+    extraSub: String? = null
 ) {
-    Card(
+    TonalDarkCard(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = DarkSurface),
-        border = BorderStroke(1.dp, DarkOutline)
+        accentColor = accentColor,
+        highlighted = false,
+        contentPadding = PaddingValues(13.dp)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelSmall,
+            color = TextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(5.dp))
+        Text(
+            text = primaryValue,
+            style = MaterialTheme.typography.headlineSmall,
+            color = accentColor,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(3.dp))
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.labelSmall,
+            color = subtitleColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (!extraSub.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(1.dp))
             Text(
-                text = title,
+                text = extraSub,
                 style = MaterialTheme.typography.labelSmall,
-                color = TextSecondary
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = primaryValue,
-                style = MaterialTheme.typography.headlineSmall,
-                color = accentColor
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = TextSecondary
+                color = TextSecondary.copy(alpha = 0.8f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

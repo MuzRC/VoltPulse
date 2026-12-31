@@ -429,4 +429,37 @@
     <string name="settings_monitor_short_title">Monitoring Service</string>
     <string name="settings_monitor_short_sub">Keep live battery logging active</string>
     <string name="settings_monitor_btn_restart_short">Restart</string>
+
+    <!-- Phase 2A UI Refresh: Minimalist Dark-Gradient Dashboard & History -->
+    <string name="metric_ir_optimal">Optimal</string>
+    <string name="metric_ir_normal">Normal</string>
+    <string name="metric_ir_aging">Aging</string>
+    <string name="metric_ir_measuring">Measuring…</string>
+    <string name="metric_ir_cell_label">Cell Impedance</string>
+
+    <string name="history_title_minimal">History</string>
+    <string name="history_subtitle_minimal">Charge &amp; discharge sessions</string>
+    <string name="history_count_pill">%1$d logs</string>
+    <string name="history_filter_all">All</string>
+    <string name="history_filter_charge">Charge</string>
+    <string name="history_filter_discharge">Discharge</string>
+    <string name="history_badge_charge">CHARGE</string>
+    <string name="history_badge_discharge">DISCHARGE</string>
+    <string name="history_empty_filtered">No matching sessions for this filter.</string>
+
+    <!-- Phase 2B UI Refresh: Minimalist Dark-Gradient Apps Screen -->
+    <string name="apps_title_minimal">Apps</string>
+    <string name="apps_subtitle_minimal">24H power usage &amp; Shizuku controls</string>
+    <string name="apps_filter_all">All</string>
+    <string name="apps_filter_screen">Screen</string>
+    <string name="apps_filter_background">Background</string>
+    <string name="apps_empty_filtered">No apps match this filter in the last 24H.</string>
+    <string name="apps_tap_hint_short">Tap app for hourly graph &amp; controls</string>
+    <string name="apps_count_label">%1$d apps</string>
+    <string name="apps_btn_restrict_short">Restrict BG</string>
+    <string name="apps_btn_wakelock_short">Wake Lock</string>
+    <string name="apps_btn_bucket_short">Rare Bucket</string>
+    <string name="apps_btn_unrestrict_short">Restore</string>
+    <string name="apps_btn_forcestop_short">Force Stop</string>
+    <string name="apps_btn_appinfo_short">App Info</string>
 </resources>

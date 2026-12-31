@@ -158,12 +158,20 @@ REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
   - Mempermudah `ui/screens/settings/SettingsScreen.kt` kepada 3 kad padat: Sistem & Kebenaran (gabungan Kebenaran + Shizuku auto-lipat apabila lengkap), Keutamaan (Bahasa, Kapasiti Kilang sebaris, dan Servis Pemantauan), serta Versi & Kemas Kini.
   - Melengkapkan 37 kekunci teks dwibahasa baharu (jumlah 370 kekunci sepadan EN/BM) dalam `res/values/strings.xml` dan `res/values-ms/strings.xml`.
 
+- Kemas Kini Susun Atur UI Fasa 2A (Tema Gelap Bertona Minimalis — Dashboard & History):
+  - Mengemas kini `RealtimePowerCard.kt`, `HealthMetricGrid.kt`, `TelemetryChartCanvas.kt`, dan `DashboardScreen.kt` menggunakan `TonalDarkCard` & `StatusPillBadge` bergradasi gelap AMOLED (termasuk titik denyut aktif semasa mengecas/panas).
+  - Menyelaraskan kedudukan `Remaining mAh` masuk ke kotak `Battery Health`, memaparkan status kualiti impedans sel (`Optimum / Normal / Menua`) di bawah `Internal Resistance`, serta memadatkan jalur `Tech • Status • Cycles` supaya graf 24 jam lebih tinggi di skrin.
+  - Mengemas kini `HistoryScreen.kt` dengan bar penapis bertona (`Semua | Cas | Nyahcas`), pengelompokan mengikut tajuk pemisah tarikh (`dd MMM yyyy`), paparan masa ringkas (`HH:mm → HH:mm`), serta serlahan warna merah apabila suhu puncak sesi ≥ 40.0°C.
+  - Melengkapkan 14 kekunci dwibahasa baharu (jumlah 384 kekunci 100% sepadan EN/BM) dalam `res/values/strings.xml` dan `res/values-ms/strings.xml`.
+
+- Kemas Kini Susun Atur UI Fasa 2B (Penutup — Tema Gelap Bertona Skrin Aplikasi & Nama Label Sebenar):
+  - Menambah kebenaran `android.permission.QUERY_ALL_PACKAGES` dalam `AndroidManifest.xml` serta menambah baik `resolveAppLabel()` dalam `AppUsageTracker.kt` (sokongan API 33+ `ApplicationInfoFlags`, sandaran `MATCH_UNINSTALLED_PACKAGES`, dan pemformatan nama pakej) supaya nama aplikasi sebenar (WhatsApp, Google, Chrome, V380 Pro, dll.) dipaparkan menggantikan nama pakej mentah.
+  - Mengemas kini `AppUsageScreen.kt` kepada tema gelap bertona minimalis menggunakan `TonalDarkCard`, `StatusPillBadge`, `SegmentedPillRow` (**Semua | Skrin | Latar Belakang**), bar nisbah visual skrin/latar belakang pada setiap kad aplikasi, serta susun atur butang kawalan Shizuku 2-lajur yang padat dan mudah ditekan dalam helaian butiran (bottom sheet).
+  - Melengkapkan 14 kekunci dwibahasa baharu (jumlah 398 kekunci 100% sepadan EN/BM) dalam `res/values/strings.xml` dan `res/values-ms/strings.xml`.
+
 ### 2. SEDANG DILAKSANAKAN
-- Kemas kini Susun Atur UI Fasa 1 (Tema Gelap Bertona Minimalis — 5 Tab `Power` & `Settings`) telah dijana dalam fail ZIP dan sedia untuk diekstrak serta dipush ke branch main bagi mencetuskan binaan APK automatik di GitHub Actions.
+- Kemas kini penuh Susun Atur UI Tema Gelap Bertona Minimalis (Fasa 1 + Fasa 2A + Fasa 2B) telah siap dijana dan sedia untuk diekstrak, dipush ke branch main, serta diuji selepas binaan APK automatik di GitHub Actions selesai.
 
 ### 3. DALAM PERANCANGAN
-- Fasa 2 Kemas Kini Susun Atur UI (selepas Fasa 1 lulus binaan & disahkan pengguna):
-  - Dashboard: padatkan baris `Tech: Li-ion • Status: Good`, selaraskan kedudukan `Remaining mAh` bersama `Battery Health`, dan terapkan gaya kad gelap bertona yang sekata.
-  - History: tambah cip penapis (`Semua / Cas / Nyahcas`) serta tajuk pemisah tarikh.
-  - Apps: papar nama label aplikasi sebenar ganti nama pakej mentah + cip tapis/susun (`Semua / Latar Belakang / Disekat`).
-- Pilihan Fasa 4 akan datang: statistik Deep Sleep % / Top Wakelocks, widget skrin utama, atau eksport CSV mengikut keperluan pengguna.
+- Menunggu pengesahan binaan automatik GitHub Actions, pemasangan APK, dan semakan visual penuh bagi semua 5 tab (`Dashboard | History | Apps | Power | Settings`) pada peranti.
+- Pilihan Fasa 4 akan datang (jika pengguna mahu): statistik Deep Sleep % / Top Wakelocks, widget skrin utama, atau eksport CSV.

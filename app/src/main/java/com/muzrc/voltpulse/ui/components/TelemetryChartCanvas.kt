@@ -1,21 +1,19 @@
 package com.muzrc.voltpulse.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -24,11 +22,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.muzrc.voltpulse.R
 import com.muzrc.voltpulse.data.local.entity.BatteryLogEntity
+import com.muzrc.voltpulse.ui.theme.ChargeGreen
 import com.muzrc.voltpulse.ui.theme.DarkOutline
-import com.muzrc.voltpulse.ui.theme.DarkSurface
 import com.muzrc.voltpulse.ui.theme.ElectricCyan
 import com.muzrc.voltpulse.ui.theme.OverheatRed
 import com.muzrc.voltpulse.ui.theme.TextSecondary
@@ -55,136 +54,141 @@ fun TelemetryChartCanvas(
 ) {
     val prepared = remember(logs) { prepareChartData(logs) }
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = DarkSurface),
-        border = BorderStroke(1.dp, DarkOutline)
+    TonalDarkCard(
+        modifier = modifier,
+        accentColor = ElectricCyan,
+        secondaryAccent = ChargeGreen,
+        highlighted = prepared.points.size >= 2,
+        contentPadding = PaddingValues(14.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.chart_title),
+                style = MaterialTheme.typography.labelSmall,
+                color = TextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            StatusPillBadge(
+                text = stringResource(R.string.chart_points_count, logs.size),
+                color = ElectricCyan
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        if (prepared.points.size < 2) {
+            Text(
+                text = stringResource(R.string.chart_collecting_data),
+                style = MaterialTheme.typography.bodySmall,
+                color = TextSecondary,
+                modifier = Modifier.padding(vertical = 20.dp)
+            )
+        } else {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(160.dp)
+            ) {
+                val width = size.width
+                val height = size.height
+
+                // Garis grid mendatar halus (25%, 50%, 75%)
+                for (step in 1..3) {
+                    val y = height * (step / 4f)
+                    drawLine(
+                        color = DarkOutline.copy(alpha = 0.6f),
+                        start = Offset(0f, y),
+                        end = Offset(width, y),
+                        strokeWidth = 1.dp.toPx()
+                    )
+                }
+
+                val points = prepared.points
+
+                // 1. Lengkung peratus bateri mengikut skala masa sebenar (0..100%)
+                val levelPath = Path()
+                val fillPath = Path()
+
+                points.forEachIndexed { index, pt ->
+                    val x = pt.normalizedX * width
+                    val normalizedY = 1f - (pt.level.coerceIn(0f, 100f) / 100f)
+                    val y = normalizedY * height
+
+                    if (index == 0) {
+                        levelPath.moveTo(x, y)
+                        fillPath.moveTo(x, height)
+                        fillPath.lineTo(x, y)
+                    } else {
+                        levelPath.lineTo(x, y)
+                        fillPath.lineTo(x, y)
+                    }
+                }
+
+                val lastX = points.last().normalizedX * width
+                fillPath.lineTo(lastX, height)
+                fillPath.close()
+
+                drawPath(
+                    path = fillPath,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            ElectricCyan.copy(alpha = 0.24f),
+                            ChargeGreen.copy(alpha = 0.05f),
+                            Color.Transparent
+                        )
+                    )
+                )
+
+                drawPath(
+                    path = levelPath,
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(ElectricCyan, ChargeGreen)
+                    ),
+                    style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round)
+                )
+
+                // 2. Lengkung suhu (skala 20°C hingga 50°C)
+                val tempPath = Path()
+                points.forEachIndexed { index, pt ->
+                    val x = pt.normalizedX * width
+                    val normTemp = ((pt.temperatureC - 20f) / 30f).coerceIn(0f, 1f)
+                    val y = (1f - normTemp) * height
+                    if (index == 0) tempPath.moveTo(x, y) else tempPath.lineTo(x, y)
+                }
+
+                drawPath(
+                    path = tempPath,
+                    color = OverheatRed.copy(alpha = 0.85f),
+                    style = Stroke(width = 1.7.dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = stringResource(R.string.chart_title),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextSecondary
-                )
-                Text(
-                    text = stringResource(R.string.chart_points_count, logs.size),
+                    text = stringResource(R.string.chart_legend_battery),
                     style = MaterialTheme.typography.labelSmall,
                     color = ElectricCyan
                 )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            if (prepared.points.size < 2) {
                 Text(
-                    text = stringResource(R.string.chart_collecting_data),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary,
-                    modifier = Modifier.padding(vertical = 24.dp)
+                    text = stringResource(
+                        R.string.chart_legend_temp,
+                        prepared.minTempText,
+                        prepared.maxTempText
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = OverheatRed
                 )
-            } else {
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(170.dp)
-                ) {
-                    val width = size.width
-                    val height = size.height
-
-                    // Garis grid mendatar (25%, 50%, 75%)
-                    for (step in 1..3) {
-                        val y = height * (step / 4f)
-                        drawLine(
-                            color = DarkOutline,
-                            start = Offset(0f, y),
-                            end = Offset(width, y),
-                            strokeWidth = 1.dp.toPx()
-                        )
-                    }
-
-                    val points = prepared.points
-
-                    // 1. Lukis lengkung peratus bateri mengikut skala masa sebenar (0..100%)
-                    val levelPath = Path()
-                    val fillPath = Path()
-
-                    points.forEachIndexed { index, pt ->
-                        val x = pt.normalizedX * width
-                        val normalizedY = 1f - (pt.level.coerceIn(0f, 100f) / 100f)
-                        val y = normalizedY * height
-
-                        if (index == 0) {
-                            levelPath.moveTo(x, y)
-                            fillPath.moveTo(x, height)
-                            fillPath.lineTo(x, y)
-                        } else {
-                            levelPath.lineTo(x, y)
-                            fillPath.lineTo(x, y)
-                        }
-                    }
-
-                    val lastX = points.last().normalizedX * width
-                    fillPath.lineTo(lastX, height)
-                    fillPath.close()
-
-                    drawPath(
-                        path = fillPath,
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                ElectricCyan.copy(alpha = 0.25f),
-                                Color.Transparent
-                            )
-                        )
-                    )
-
-                    drawPath(
-                        path = levelPath,
-                        color = ElectricCyan,
-                        style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
-                    )
-
-                    // 2. Lukis lengkung suhu (skala 20°C hingga 50°C)
-                    val tempPath = Path()
-                    points.forEachIndexed { index, pt ->
-                        val x = pt.normalizedX * width
-                        val normTemp = ((pt.temperatureC - 20f) / 30f).coerceIn(0f, 1f)
-                        val y = (1f - normTemp) * height
-                        if (index == 0) tempPath.moveTo(x, y) else tempPath.lineTo(x, y)
-                    }
-
-                    drawPath(
-                        path = tempPath,
-                        color = OverheatRed.copy(alpha = 0.85f),
-                        style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = stringResource(R.string.chart_legend_battery),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ElectricCyan
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.chart_legend_temp,
-                            prepared.minTempText,
-                            prepared.maxTempText
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = OverheatRed
-                    )
-                }
             }
         }
     }
@@ -222,7 +226,6 @@ private fun prepareChartData(logs: List<BatteryLogEntity>): PreparedChartData {
         return PreparedChartData(directPoints, minTempText, maxTempText)
     }
 
-    // Downsampling mengikut baldi masa sebenar supaya graf lancar walaupun > 10,000 titik
     val bucketCount = MAX_RENDERED_POINTS
     val levelSums = FloatArray(bucketCount)
     val tempMaxs = FloatArray(bucketCount) { Float.NEGATIVE_INFINITY }

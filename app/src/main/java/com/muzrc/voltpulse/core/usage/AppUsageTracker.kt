@@ -449,11 +449,39 @@ object AppUsageTracker {
     }
 
     private fun resolveAppLabel(pm: PackageManager, packageName: String): String {
-        return try {
-            val appInfo = pm.getApplicationInfo(packageName, 0)
-            pm.getApplicationLabel(appInfo).toString()
+        if (packageName == "android") return "Android System"
+        val resolved = try {
+            val appInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getApplicationInfo(packageName, PackageManager.ApplicationInfoFlags.of(0L))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getApplicationInfo(packageName, 0)
+            }
+            pm.getApplicationLabel(appInfo)?.toString()?.trim()
         } catch (_: Exception) {
-            packageName.substringAfterLast('.')
+            try {
+                val appInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    pm.getApplicationInfo(
+                        packageName,
+                        PackageManager.ApplicationInfoFlags.of(PackageManager.MATCH_UNINSTALLED_PACKAGES.toLong())
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    pm.getApplicationInfo(packageName, PackageManager.MATCH_UNINSTALLED_PACKAGES)
+                }
+                pm.getApplicationLabel(appInfo)?.toString()?.trim()
+            } catch (_: Exception) {
+                null
+            }
+        }
+
+        if (!resolved.isNullOrBlank() && resolved != packageName) {
+            return resolved
+        }
+
+        val tail = packageName.substringAfterLast('.').ifBlank { packageName }
+        return tail.replaceFirstChar { ch ->
+            if (ch.isLowerCase()) ch.titlecase(Locale.getDefault()) else ch.toString()
         }
     }
 }

@@ -429,4 +429,37 @@
     <string name="settings_monitor_short_title">Servis Pemantauan</string>
     <string name="settings_monitor_short_sub">Kekalkan rakaman bateri aktif</string>
     <string name="settings_monitor_btn_restart_short">Mula Semula</string>
+
+    <!-- Fasa 2A Kemas Kini UI: Tema Gelap Bertona Minimalis Utama & Sejarah -->
+    <string name="metric_ir_optimal">Optimum</string>
+    <string name="metric_ir_normal">Normal</string>
+    <string name="metric_ir_aging">Menua</string>
+    <string name="metric_ir_measuring">Mengukur…</string>
+    <string name="metric_ir_cell_label">Impedans Sel</string>
+
+    <string name="history_title_minimal">Sejarah</string>
+    <string name="history_subtitle_minimal">Rekod sesi cas &amp; nyahcas</string>
+    <string name="history_count_pill">%1$d rekod</string>
+    <string name="history_filter_all">Semua</string>
+    <string name="history_filter_charge">Cas</string>
+    <string name="history_filter_discharge">Nyahcas</string>
+    <string name="history_badge_charge">CAS</string>
+    <string name="history_badge_discharge">NYAHCAS</string>
+    <string name="history_empty_filtered">Tiada rekod sepadan untuk penapis ini.</string>
+
+    <!-- Fasa 2B Kemas Kini UI: Tema Gelap Bertona Minimalis Skrin Aplikasi -->
+    <string name="apps_title_minimal">Aplikasi</string>
+    <string name="apps_subtitle_minimal">Penggunaan kuasa 24J &amp; kawalan Shizuku</string>
+    <string name="apps_filter_all">Semua</string>
+    <string name="apps_filter_screen">Skrin</string>
+    <string name="apps_filter_background">Latar Belakang</string>
+    <string name="apps_empty_filtered">Tiada aplikasi sepadan untuk penapis ini dalam 24 jam.</string>
+    <string name="apps_tap_hint_short">Tekan aplikasi untuk graf jam &amp; kawalan</string>
+    <string name="apps_count_label">%1$d app</string>
+    <string name="apps_btn_restrict_short">Sekat BG</string>
+    <string name="apps_btn_wakelock_short">Wake Lock</string>
+    <string name="apps_btn_bucket_short">Had Bucket</string>
+    <string name="apps_btn_unrestrict_short">Pulih</string>
+    <string name="apps_btn_forcestop_short">Henti Paksa</string>
+    <string name="apps_btn_appinfo_short">Info App</string>
 </resources>
