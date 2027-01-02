@@ -1,6 +1,6 @@
 {
-  "latestVersion": "1.0.49",
-  "versionCode": 49,
-  "releaseNotes": "Fasa 3: Status langsung servis, sejarah kalendar kekal & ikon info terapung",
-  "downloadUrl": "https://github.com/MuzRC/VoltPulse/releases/download/v1.0.49/VoltPulse-v1.0.49-signed.apk"
+  "latestVersion": "1.0.52",
+  "versionCode": 52,
+  "releaseNotes": "Update app icon to borderless AMOLED Dark Tonal Minimalism with monochrome support",
+  "downloadUrl": "https://github.com/MuzRC/VoltPulse/releases/download/v1.0.52/VoltPulse-v1.0.52-signed.apk"
 }
