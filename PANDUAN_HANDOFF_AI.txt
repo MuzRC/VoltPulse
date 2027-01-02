@@ -92,7 +92,9 @@ PANDUAN HANDOFF AI - PROJEK VOLTPULSE
 │           │                       └── Type.kt
 │           └── res
 │               ├── drawable
-│               │   └── ic_launcher_foreground.xml
+│               │   ├── ic_launcher_background.xml
+│               │   ├── ic_launcher_foreground.xml
+│               │   └── ic_launcher_monochrome.xml
 │               ├── mipmap-anydpi-v26
 │               │   ├── ic_launcher.xml
 │               │   └── ic_launcher_round.xml
@@ -110,7 +112,7 @@ PANDUAN HANDOFF AI - PROJEK VOLTPULSE
 ├── settings.gradle.kts
 └── version.json
 
-40 directories, 53 files
+40 directories, 55 files
 ====================================================================
 [TAMAT STRUKTUR FAIL PROJEK]
 ====================================================================
@@ -175,9 +177,14 @@ REKOD SENARAI KERJA (WAJIB DIKEMASKINI)
   - `VoltPulseUiKit.kt`, `DashboardScreen.kt`, `HealthMetricGrid.kt`, `PowerScreen.kt`, `HistoryScreen.kt`: Menambah komponen `InfoHelpIconButton` (ikon `?` bulat halus dengan kad penjelasan terapung tema gelap bertona) pada **SOT** (Dashboard & History), **Rintangan Dalaman (mΩ)**, dan **Auto Deep Doze**.
   - Melengkapkan 34 kekunci dwibahasa baharu (jumlah 432 kekunci 100% sepadan EN/BM) dalam `res/values/strings.xml` dan `res/values-ms/strings.xml`.
 
+- Kemas Kini Ikon Aplikasi (AMOLED Dark Tonal Minimalism — Borderless Adaptive Icon):
+  - Menambah `app/src/main/res/drawable/ic_launcher_background.xml`: latar belakang vektor tanpa bingkai bergradasi gelap AMOLED (`#0E1621` → `#070B11` → `#000000`) dengan aura jejarian lembut Electric Cyan (`#00E5FF`) dan Charge Green (`#00E676`) selaras palet `Color.kt`.
+  - Mengemas kini `app/src/main/res/drawable/ic_launcher_foreground.xml`: lambang minimalis Kilat Volt geometri berpusat simetri dengan gradasi `#00E5FF` → `#00E6BE` → `#00E676`, faset kilauan tonal halus, serta gelombang denyut telemetri kiri dan kanan dalam zon selamat ikon adaptif (`108dp`).
+  - Menambah `app/src/main/res/drawable/ic_launcher_monochrome.xml` serta mengemas kini `mipmap-anydpi-v26/ic_launcher.xml`, `mipmap-anydpi-v26/ic_launcher_round.xml`, dan `values/colors.xml` bagi sokongan penuh *Themed Icons* (Android 13+).
+
 ### 2. SEDANG DILAKSANAKAN
-- Kemas kini Fasa 3 (Status Langsung Servis Pemantauan, Sejarah Kalendar Simpanan Kekal + Ringkasan Harian + Padam Pilihan, dan Ikon `?` Penjelasan Terapung) telah siap dijana dalam fail ZIP dan sedia untuk diekstrak serta dipush ke branch main.
+- Kemas kini ikon aplikasi (AMOLED Dark Tonal Minimalism — Borderless Adaptive Icon + Themed Icon monochrome) telah siap dijana dalam fail ZIP bersama `PANDUAN_HANDOFF_AI.txt` yang dikemaskini dan sedia untuk diekstrak serta dipush ke branch `main`.
 
 ### 3. DALAM PERANCANGAN
-- Menunggu pengesahan binaan automatik GitHub Actions, pemasangan APK, dan ujian penuh status langsung servis, tapis kalendar sejarah, padam tarikh pilihan, serta ikon `?` terapung pada peranti.
+- Menunggu pengesahan binaan automatik GitHub Actions, pemasangan APK, dan semakan paparan ikon baharu (skrin utama, ikon bulat/squircle, dan mod *Themed Icons*) bersama ujian Fasa 3 pada peranti.
 - Pilihan Fasa 4 akan datang (jika pengguna mahu): statistik Deep Sleep % / Top Wakelocks, widget skrin utama, atau eksport CSV.

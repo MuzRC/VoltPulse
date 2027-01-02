@@ -1,10 +1,94 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- Subtle Soft Core Halo Behind Emblem -->
+    <path android:pathData="M24,24h60v60h-60z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="54"
+                android:centerY="54"
+                android:gradientRadius="26">
+                <item android:offset="0.0" android:color="#2200E5FF" />
+                <item android:offset="0.6" android:color="#0D00E676" />
+                <item android:offset="1.0" android:color="#00000000" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Left Telemetry Pulse Wave -->
     <path
-        android:fillColor="#00E5FF"
-        android:pathData="M58,24L34,58h18l-4,26l26,-34H56L58,24z" />
+        android:pathData="M22.5,54 L26,54 L28,58 L31,44.5 L34.2,54"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="22.5"
+                android:startY="54"
+                android:endX="34.2"
+                android:endY="54">
+                <item android:offset="0.0" android:color="#4000E5FF" />
+                <item android:offset="0.45" android:color="#CC00E5FF" />
+                <item android:offset="1.0" android:color="#FF00E5FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Right Telemetry Pulse Wave -->
+    <path
+        android:pathData="M73.8,54 L76.2,60.5 L79.2,47 L81.5,54 L85.5,54"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="73.8"
+                android:startY="54"
+                android:endX="85.5"
+                android:endY="54">
+                <item android:offset="0.0" android:color="#FF00E676" />
+                <item android:offset="0.55" android:color="#CC00E676" />
+                <item android:offset="1.0" android:color="#4000E676" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Central Geometric Volt Lightning Bolt -->
+    <path android:pathData="M59,25 L39.5,56 L51.5,56 L49,83 L68.5,52 L56.5,52 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="42"
+                android:startY="25"
+                android:endX="66"
+                android:endY="83">
+                <item android:offset="0.0" android:color="#FF00E5FF" />
+                <item android:offset="0.52" android:color="#FF00E6BE" />
+                <item android:offset="1.0" android:color="#FF00E676" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle Upper Tonal Specular Highlight Facet -->
+    <path android:pathData="M59,25 L39.5,56 L51.5,56 L56.5,52 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="45"
+                android:startY="25"
+                android:endX="56"
+                android:endY="56">
+                <item android:offset="0.0" android:color="#38FFFFFF" />
+                <item android:offset="1.0" android:color="#00FFFFFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>
